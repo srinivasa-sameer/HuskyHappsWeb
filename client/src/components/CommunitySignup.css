@@ -1,0 +1,118 @@
+.community-signup {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: clamp(18px, 5vw, 36px) clamp(20px, 5vw, 32px);
+}
+
+.community-card {
+  width: min(1100px, 100%);
+  background: #ffffff;
+  border: 1px solid #dfe3e8;
+  border-radius: 16px;
+  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.06);
+  padding: clamp(28px, 7vw, 56px);
+  display: grid;
+  gap: clamp(12px, 3vw, 24px);
+  text-align: center;
+}
+
+.community-header h1 {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', 'Inter', sans-serif;
+  font-size: clamp(30px, 5vw, 44px);
+  font-weight: 800;
+}
+
+.community-header p {
+  margin: 6px 0 0;
+  color: #6b7280;
+  font-weight: 600;
+}
+
+.community-form {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
+.community-form .field {
+  display: grid;
+  width: 360px;
+  max-width: 100%;
+}
+
+.community-form .field input {
+  width: 100%;
+  height: 45px;
+  border: 1px solid #5c6f96;
+  border-radius: 10px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #111827;
+}
+
+.community-form .field input::placeholder {
+  color: #9ca3af;
+}
+
+.community-form .muted-field input {
+  border-color: #e5e7eb;
+  background: #f9fafb;
+  color: #9ca3af;
+}
+
+.code-note {
+  margin: 4px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b7280;
+  width: 360px;
+  max-width: 100%;
+  text-align: left;
+  justify-self: center;
+}
+
+.community-form .create-btn {
+  margin-top: 6px;
+  height: 45px;
+  width: 360px;
+  max-width: 100%;
+  border-radius: 999px;
+  border: none;
+  background: #f70d0d;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 16px;
+  box-shadow: 0 8px 20px rgba(247, 13, 13, 0.3);
+  cursor: pointer;
+}
+
+.community-form .create-btn:hover {
+  filter: brightness(0.96);
+}
+
+.login-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  width: 300px;
+  max-width: 100%;
+  background: #f4f6f8;
+  border-radius: 999px;
+  font-weight: 600;
+  color: #6b7280;
+  margin: 4px auto 0;
+}
+
+.login-link {
+  background: none;
+  border: none;
+  color: #0f172a;
+  font-weight: 700;
+  cursor: pointer;
+}

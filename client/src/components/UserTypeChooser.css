@@ -1,0 +1,115 @@
+.chooser {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(12px, 3vw, 24px) clamp(24px, 6vw, 48px);
+}
+
+.chooser-card {
+  width: min(1180px, 100%);
+  min-height: 620px;
+  background: #ffffff;
+  border: 1px solid #dfe3e8;
+  border-radius: 16px;
+  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.06);
+  padding: clamp(28px, 7vw, 56px);
+  display: grid;
+  gap: clamp(22px, 4vw, 40px);
+  text-align: center;
+}
+
+.chooser-header h1 {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', 'Inter', sans-serif;
+  font-size: clamp(30px, 5vw, 44px);
+  font-weight: 800;
+}
+
+.chooser-header p {
+  margin: 6px 0 0;
+  color: #6b7280;
+  font-weight: 600;
+}
+
+.user-type-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(20px, 4vw, 32px);
+  margin-bottom: clamp(18px, 4vw, 32px);
+}
+
+.user-type {
+  background: #ffffff;
+  border: 1px solid #e3e6eb;
+  border-radius: 16px;
+  padding: clamp(22px, 3vw, 32px);
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.06);
+  transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease, border-color 180ms ease;
+  cursor: pointer;
+}
+
+.user-type:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 28px rgba(0, 0, 0, 0.08);
+}
+
+.user-type-accent {
+  background: #fcd6d6;
+  border-color: #f9b8b8;
+}
+
+.user-icon {
+  width: clamp(42px, 5vw, 56px);
+  height: clamp(42px, 5vw, 56px);
+  object-fit: contain;
+}
+
+.user-copy {
+  display: grid;
+  gap: 8px;
+}
+
+.user-title {
+  font-weight: 800;
+  font-size: 18px;
+  color: #0f172a;
+}
+
+.user-desc {
+  color: #4b5563;
+  font-weight: 600;
+}
+
+.guest-link {
+  background: none;
+  border: none;
+  color: #111827;
+  font-weight: 700;
+  text-decoration: underline;
+  justify-self: center;
+  margin-top: 12px;
+  cursor: pointer;
+}
+
+.guest-link:hover {
+  color: #f70d0d;
+}
+
+@media (max-width: 720px) {
+  .user-type-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .user-type {
+    text-align: center;
+    justify-content: center;
+  }
+}
