@@ -1,32 +1,37 @@
+import { useEffect, useState } from 'react';
+import { listEvents } from '../lib/api.js';
+import { toFeaturedCard, toMiniCard } from '../lib/formatters.js';
 import DiscoverPage from './DiscoverPage.jsx';
 
 const tabs = ['Search Location', 'Discover', 'Meetups', 'Tech', 'Cultural'];
 
-const featuredCards = [1, 2, 3].map((id) => ({
-  id,
-  title: 'Protothon 6.0',
-  time: 'November 22nd 5:00 PM',
-  venue: 'Curry Student Center',
-  dateDay: '12',
-  dateMonth: 'May',
-  tags: ['Physical', 'Free'],
-}));
-
-const upcomingCards = [1, 2, 3].map((id) => ({
-  id,
-  title: 'Dance party at the top of the town',
-  subtitle: 'Thur 26 May, 10pm',
-  venue: id === 1 ? 'Google meet' : 'Lekki lagos',
-  price: id === 1 ? 'Free' : '$30.00',
-}));
-
 function GuestDiscover() {
+  const [featuredEvents, setFeaturedEvents] = useState([]);
+  const [upcomingEvents, setUpcomingEvents] = useState([]);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const events = await listEvents({ status: 'published', limit: 20 });
+        const now = new Date();
+        const futureEvents = events
+          .filter((evt) => new Date(evt.startDateTime) > now)
+          .sort((a, b) => new Date(a.startDateTime) - new Date(b.startDateTime));
+        setFeaturedEvents(futureEvents.slice(0, 3).map(toFeaturedCard));
+        setUpcomingEvents(futureEvents.slice(0, 2).map(toMiniCard));
+      } catch (err) {
+        console.error('Failed to load events', err);
+      }
+    }
+    load();
+  }, []);
+
   return (
     <DiscoverPage
       tabs={tabs}
       activeTabIndex={1}
-      featuredEvents={featuredCards}
-      upcomingEvents={upcomingCards}
+      featuredEvents={featuredEvents}
+      upcomingEvents={upcomingEvents}
     />
   );
 }

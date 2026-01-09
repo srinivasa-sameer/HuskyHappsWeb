@@ -192,6 +192,14 @@
   color: #0f172a;
   font-weight: 700;
   text-decoration: underline;
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.no-results {
+  color: #6b7280;
+  font-weight: 600;
+  margin: 8px 0;
 }
 
 @media (max-width: 980px) {

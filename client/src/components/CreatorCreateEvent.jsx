@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { createEvent } from '../lib/api.js';
 import './CreatorCreateEvent.css';
 
 function PhysicalIcon() {
@@ -47,6 +48,43 @@ function CreatorCreateEvent() {
   const navigate = useNavigate();
   const [selectedType, setSelectedType] = useState('physical');
   const [description, setDescription] = useState('');
+  const [form, setForm] = useState({
+    title: '',
+    venue: '',
+    date: '',
+    startTime: '',
+    endTime: '',
+    coverImage: '',
+  });
+  const [error, setError] = useState('');
+
+  const update = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
+
+  const handleCreate = async () => {
+    setError('');
+    if (!form.title || !form.venue || !form.date || !form.startTime) {
+      setError('Title, venue, date, and start time are required');
+      return;
+    }
+    try {
+      const start = new Date(`${form.date}T${form.startTime}`);
+      const end = form.endTime ? new Date(`${form.date}T${form.endTime}`) : null;
+      const created = await createEvent({
+        title: form.title,
+        venue: form.venue,
+        startDateTime: start.toISOString(),
+        endDateTime: end ? end.toISOString() : undefined,
+        description,
+        tags: [selectedType === 'physical' ? 'Physical' : 'Virtual'],
+        coverImage: form.coverImage,
+        status: 'published',
+      });
+      localStorage.setItem('lastCreatedEvent', JSON.stringify(created));
+      navigate('/creator/create/success', { state: { event: created } });
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to create event');
+    }
+  };
 
   return (
     <section className="create-page">
@@ -120,36 +158,83 @@ function CreatorCreateEvent() {
           Create your {selectedType} event by providing the details below
         </p>
 
-        <div className="banner-upload">
+          <div className="banner-upload">
           <label className="banner-dropzone">
-            <div className="banner-icon" aria-hidden="true">
-              <BannerIcon />
-            </div>
-            <span>Upload event banner</span>
-            <input type="file" accept=".jpg,.jpeg,.png" hidden />
+            {form.coverImage ? (
+              <img src={form.coverImage} alt="Event banner preview" className="banner-fill" />
+            ) : (
+              <div className="banner-placeholder">
+                <div className="banner-icon" aria-hidden="true">
+                  <BannerIcon />
+                </div>
+                <span>Upload event banner</span>
+              </div>
+            )}
+            <input
+              type="file"
+              accept=".jpg,.jpeg,.png"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  const reader = new FileReader();
+                  reader.onloadend = () => {
+                    setForm((prev) => ({ ...prev, coverImage: reader.result }));
+                  };
+                  reader.readAsDataURL(file);
+                }
+              }}
+            />
           </label>
-          <p className="banner-hint">
-            Upload a JPEG or PNG file. Images with a 2:1 ratio look the best in
-            the default theme. Image size should be less than 2 MB
-          </p>
-        </div>
+          <label className="form-field">
+            <span className="field-label">Or paste an image URL</span>
+            <input
+              type="url"
+              placeholder="https://your-image.jpg"
+              value={form.coverImage}
+              onChange={(e) => setForm((prev) => ({ ...prev, coverImage: e.target.value }))}
+            />
+          </label>
+            <p className="banner-hint">
+              Upload a JPEG or PNG file. Images with a 2:1 ratio look the best in
+              the default theme. Image size should be less than 2 MB
+            </p>
+          </div>
 
         <form className="event-form">
           <div className="form-columns">
             <div className="form-left">
               <div className="form-field">
-                <input type="text" placeholder="Event Title *" />
-              </div>
-
-              <div className="form-field">
-                <input type="text" placeholder="Event Address *" />
+                <input
+                  type="text"
+                  placeholder="Event Title *"
+                  value={form.title}
+                  onChange={(e) => update('title', e.target.value)}
+                  required
+                />
               </div>
 
               <div className="form-field">
                 <input
+                  type="text"
+                  placeholder="Event Address *"
+                  value={form.venue}
+                  onChange={(e) => update('venue', e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="form-field">
+                <label>
+                  Date <span className="required">*</span>
+                </label>
+                <input
                   type="date"
                   className="icon-input"
                   placeholder="Date *"
+                  value={form.date}
+                  onChange={(e) => update('date', e.target.value)}
+                  required
                 />
               </div>
 
@@ -162,6 +247,9 @@ function CreatorCreateEvent() {
                     type="time"
                     className="icon-input"
                     placeholder="Start time *"
+                    value={form.startTime}
+                    onChange={(e) => update('startTime', e.target.value)}
+                    required
                   />
                 </div>
                 <div className="form-field">
@@ -172,6 +260,8 @@ function CreatorCreateEvent() {
                     type="time"
                     className="icon-input"
                     placeholder="End time *"
+                    value={form.endTime}
+                    onChange={(e) => update('endTime', e.target.value)}
                   />
                 </div>
               </div>
@@ -190,10 +280,12 @@ function CreatorCreateEvent() {
             </div>
           </div>
 
+          {error && <p className="form-error">{error}</p>}
+
           <button
             type="button"
             className="pill primary create-submit"
-            onClick={() => navigate('/creator/create/success')}
+            onClick={handleCreate}
           >
             Create Event
           </button>

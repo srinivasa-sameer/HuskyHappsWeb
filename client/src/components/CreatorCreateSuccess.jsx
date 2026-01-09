@@ -1,15 +1,39 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import './CreatorCreateSuccess.css';
-
-const event = {
-  title: 'Meet and Greet',
-  date: '8th May 2025',
-  hero:
-    'https://images.unsplash.com/photo-1459499362902-55a20553e082?auto=format&fit=crop&w=1600&q=80',
-};
+import { getEvent } from '../lib/api.js';
 
 function CreatorCreateSuccess() {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const [event, setEvent] = useState(state?.event || null);
+
+  useEffect(() => {
+    async function hydrate() {
+      const stored = localStorage.getItem('lastCreatedEvent');
+      let evt = state?.event || (stored ? JSON.parse(stored) : null) || event;
+      if (evt && (evt._id || evt.id)) {
+        const fetched = await getEvent(evt._id || evt.id);
+        evt = { ...fetched, ...evt };
+      }
+      setEvent(evt);
+    }
+    hydrate();
+  }, [state?.event]);
+
+  const hero =
+    event?.coverImage ||
+    'https://images.unsplash.com/photo-1459499362902-55a20553e082?auto=format&fit=crop&w=1600&q=80';
+  const title = event?.title || 'Your new event';
+  const dateText = event?.startDateTime
+    ? new Date(event.startDateTime).toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+    : 'Date TBA';
+  const eventId = event?._id || event?.id;
 
   return (
     <section className="create-success-page">
@@ -50,7 +74,7 @@ function CreatorCreateSuccess() {
       </div>
 
       <div className="success-hero">
-        <img src={event.hero} alt="Audience at an event" />
+        <img src={hero} alt={title} />
       </div>
 
       <div className="success-content">
@@ -59,8 +83,8 @@ function CreatorCreateSuccess() {
           <TickIcon />
         </div>
         <div className="success-meta">
-          <p className="event-title">{event.title}</p>
-          <p className="event-date">{event.date}</p>
+          <p className="event-title">{title}</p>
+          <p className="event-date">{dateText}</p>
         </div>
 
         <div className="success-actions">
@@ -74,9 +98,13 @@ function CreatorCreateSuccess() {
           <button
             type="button"
             className="pill ghost light"
-            onClick={() =>
-              navigate('/events/1?viewer=creator&owner=true')
-            }
+            onClick={() => {
+              if (eventId) {
+                navigate(`/events/${eventId}?viewer=creator&owner=true`);
+              } else {
+                navigate('/creator/home');
+              }
+            }}
           >
             View event details
           </button>

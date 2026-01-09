@@ -1,48 +1,13 @@
+import { useEffect, useState } from 'react';
 import './StudentProfile.css';
-
-const registeredEvents = [
-  {
-    id: 1,
-    title: 'Protothon 6.0',
-    subtitle: 'November 22nd 5:00 PM',
-    venue: 'CSC',
-    ctaLabel: 'View',
-    image:
-      'https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=600&q=60',
-  },
-  {
-    id: 2,
-    title: 'Dance Party Night',
-    subtitle: 'Thur 26 May, 10pm',
-    venue: 'Lekki lagos',
-    ctaLabel: 'View',
-    image:
-      'https://images.unsplash.com/photo-1464375117522-1311d6a5b81f?auto=format&fit=crop&w=600&q=60',
-  },
-];
-
-const savedEvents = [
-  {
-    id: 1,
-    title: 'Product Conference 2025',
-    subtitle: 'March 16th 9:00 AM',
-    venue: 'CSC',
-    ctaLabel: 'RSVP',
-    ctaTone: 'primary',
-    image:
-      'https://images.unsplash.com/photo-1545239351-1141bd82e8a6?auto=format&fit=crop&w=600&q=60',
-  },
-  {
-    id: 2,
-    title: 'Ice Skating with Huskies',
-    subtitle: 'Thur 26 May, 10pm',
-    venue: 'Boston Commons',
-    ctaLabel: 'RSVP',
-    ctaTone: 'primary',
-    image:
-      'https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=600&q=60',
-  },
-];
+import {
+  fetchProfile,
+  getStoredUser,
+  listMyRegistrations,
+  listSavedEvents,
+} from '../lib/api.js';
+import { toMiniCard } from '../lib/formatters.js';
+import { useNavigate } from 'react-router-dom';
 
 function LocationIcon() {
   return (
@@ -95,18 +60,78 @@ function ProfileEventCard({ title, subtitle, venue, ctaLabel, image, ctaTone }) 
 }
 
 function StudentProfile() {
+  const [user, setUser] = useState(() => getStoredUser());
+  const [registeredEvents, setRegisteredEvents] = useState([]);
+  const [savedEvents, setSavedEvents] = useState([]);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    async function loadUser() {
+      try {
+        const me = await fetchProfile();
+        setUser(me);
+        localStorage.setItem('user', JSON.stringify(me));
+      } catch (err) {
+        console.error('Failed to load user', err);
+      }
+    }
+    if (!user) {
+      loadUser();
+    }
+  }, [user]);
+
+  useEffect(() => {
+    async function loadEvents() {
+      try {
+        const regs = await listMyRegistrations();
+        setRegisteredEvents(
+          (regs || []).map((item) => ({
+            ...toMiniCard(item.event),
+            ctaLabel: item.status ? item.status : 'View',
+            id: item.id,
+            status: item.status,
+            image:
+              item.event?.coverImage ||
+              'https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=600&q=60',
+          })),
+        );
+
+        const saved = await listSavedEvents();
+        setSavedEvents(
+          (saved || []).map((evt) => ({
+            ...toMiniCard(evt),
+            ctaLabel: 'Register',
+            ctaTone: 'primary',
+            image:
+              evt.coverImage ||
+              'https://images.unsplash.com/photo-1545239351-1141bd82e8a6?auto=format&fit=crop&w=600&q=60',
+          })),
+        );
+      } catch (err) {
+        console.error('Failed to load events', err);
+      }
+    }
+    loadEvents();
+  }, []);
+
   return (
     <section className="profile-page">
       <aside className="profile-card">
         <div className="profile-avatar">
           <img
-            src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=60"
-            alt="Student avatar"
+            src={
+              user?.avatarUrl ||
+              'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=60'
+            }
+            alt={user?.name || 'Student avatar'}
           />
         </div>
         <div className="profile-identity">
-          <h3>@Husky.01</h3>
-          <p className="profile-role">Sophomore</p>
+          <h3>{user?.name || '@Husky'}</h3>
+          <p className="profile-role">
+            {user?.subtitle || user?.course || user?.email || 'Student'}
+          </p>
+          {user?.gradDate && <p className="profile-role">Graduation: {user.gradDate}</p>}
         </div>
 
         <div className="profile-divider" aria-hidden="true" />
@@ -114,11 +139,11 @@ function StudentProfile() {
         <div className="profile-stats">
           <div className="stat">
             <span className="stat-label">Followers</span>
-            <span className="stat-value">281</span>
+            <span className="stat-value">{user?.followersCount ?? '—'}</span>
           </div>
           <div className="stat">
             <span className="stat-label">Following</span>
-            <span className="stat-value">281</span>
+            <span className="stat-value">{user?.followingCount ?? '—'}</span>
           </div>
         </div>
       </aside>
@@ -129,9 +154,13 @@ function StudentProfile() {
             <h3>Registered Events</h3>
           </div>
           <div className="profile-event-grid">
-            {registeredEvents.map((event) => (
-              <ProfileEventCard key={event.id} {...event} />
-            ))}
+            {registeredEvents.length ? (
+              registeredEvents.map((event) => (
+                <ProfileEventCard key={event.id} {...event} />
+              ))
+            ) : (
+              <p className="no-results">No registrations yet.</p>
+            )}
           </div>
         </div>
 
@@ -143,9 +172,13 @@ function StudentProfile() {
             <h3>Saved Events</h3>
           </div>
           <div className="profile-event-grid">
-            {savedEvents.map((event) => (
-              <ProfileEventCard key={event.id} {...event} />
-            ))}
+            {savedEvents.length ? (
+              savedEvents.map((event) => (
+                <ProfileEventCard key={event.id} {...event} />
+              ))
+            ) : (
+              <p className="no-results">No saved events yet.</p>
+            )}
           </div>
         </div>
 

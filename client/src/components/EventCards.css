@@ -60,6 +60,18 @@
   margin-left: 0;
 }
 
+.icon-btn.heart {
+  font-size: 16px;
+  color: #f70d0d;
+  transition: transform 120ms ease, background 120ms ease, color 120ms ease;
+}
+
+.icon-btn.heart-saved {
+  background: #f70d0d;
+  color: #ffffff;
+  transform: scale(1.05);
+}
+
 .event-body {
   padding: 14px 16px 16px;
   display: grid;
@@ -117,6 +129,12 @@
   box-shadow: 0 8px 18px rgba(15, 23, 42, 0.2);
 }
 
+.pill-cta-disabled {
+  background: #9ca3af;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
 .mini-card {
   display: grid;
   grid-template-columns: 110px 1fr auto;
@@ -158,6 +176,11 @@
   background: #eef2f7;
   border-radius: 12px;
   padding: 6px 10px;
+}
+
+.mini-status {
+  background: #dbeafe;
+  color: #1d4ed8;
 }
 
 @media (max-width: 780px) {

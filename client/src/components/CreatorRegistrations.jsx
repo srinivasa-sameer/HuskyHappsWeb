@@ -1,221 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { fetchMe, getStoredUser, listRegistrations } from '../lib/api.js';
 import './CreatorRegistrations.css';
 
-const registrations = [
-  {
-    name: 'Jane Cooper',
-    year: 'Sophomore',
-    phone: '(225) 555-0118',
-    email: 'jane@microsoft.com',
-    event: 'Protothon 6.0',
-    status: 'Confirm',
-  },
-  {
-    name: 'Floyd Miles',
-    year: 'Junior',
-    phone: '(205) 555-0100',
-    email: 'floyd@yahoo.com',
-    event: 'Protothon 6.0',
-    status: 'Pending',
-  },
-  {
-    name: 'Ronald Richards',
-    year: 'Graduate',
-    phone: '(302) 555-0107',
-    email: 'ronald@adobe.com',
-    event: 'Northstar',
-    status: 'Pending',
-  },
-  {
-    name: 'Marvin McKinney',
-    year: 'Graduate',
-    phone: '(252) 555-0126',
-    email: 'marvin@tesla.com',
-    event: 'Northstar',
-    status: 'Confirm',
-  },
-  {
-    name: 'Jerome Bell',
-    year: 'Graduate',
-    phone: '(629) 555-0129',
-    email: 'jerome@google.com',
-    event: 'Meteor',
-    status: 'Confirm',
-  },
-  {
-    name: 'Kathryn Murphy',
-    year: 'Graduate',
-    phone: '(406) 555-0120',
-    email: 'kathryn@microsoft.com',
-    event: 'Northstar',
-    status: 'Confirm',
-  },
-  {
-    name: 'Jacob Jones',
-    year: 'Graduate',
-    phone: '(208) 555-0112',
-    email: 'jacob@yahoo.com',
-    event: 'Northstar',
-    status: 'Confirm',
-  },
-  {
-    name: 'Kristin Watson',
-    year: 'Graduate',
-    phone: '(704) 555-0127',
-    email: 'kristin@facebook.com',
-    event: 'Meteor',
-    status: 'Pending',
-  },
-  {
-    name: 'Jenny Wilson',
-    year: 'Junior',
-    phone: '(209) 555-0189',
-    email: 'jenny@hmail.com',
-    event: 'Northstar',
-    status: 'Confirm',
-  },
-  {
-    name: 'Albert Flores',
-    year: 'Sophomore',
-    phone: '(470) 555-0138',
-    email: 'albert@hey.com',
-    event: 'Protothon 6.0',
-    status: 'Pending',
-  },
-  {
-    name: 'Cody Fisher',
-    year: 'Graduate',
-    phone: '(612) 555-0187',
-    email: 'cody@miro.com',
-    event: 'Meteor',
-    status: 'Confirm',
-  },
-  {
-    name: 'Brooklyn Simmons',
-    year: 'Junior',
-    phone: '(305) 555-0121',
-    email: 'brooklyn@figma.com',
-    event: 'Protothon 6.0',
-    status: 'Confirm',
-  },
-  {
-    name: 'Cameron Williamson',
-    year: 'Sophomore',
-    phone: '(217) 555-0181',
-    email: 'cameron@notion.com',
-    event: 'Meteor',
-    status: 'Pending',
-  },
-  {
-    name: 'Savannah Nguyen',
-    year: 'Graduate',
-    phone: '(903) 555-0171',
-    email: 'savannah@linear.com',
-    event: 'Northstar',
-    status: 'Confirm',
-  },
-  {
-    name: 'Ralph Edwards',
-    year: 'Junior',
-    phone: '(917) 555-0156',
-    email: 'ralph@stripe.com',
-    event: 'Meteor',
-    status: 'Confirm',
-  },
-  {
-    name: 'Courtney Henry',
-    year: 'Graduate',
-    phone: '(646) 555-0164',
-    email: 'courtney@adobe.com',
-    event: 'Protothon 6.0',
-    status: 'Pending',
-  },
-  {
-    name: 'Guy Hawkins',
-    year: 'Sophomore',
-    phone: '(682) 555-0185',
-    email: 'guy@google.com',
-    event: 'Northstar',
-    status: 'Confirm',
-  },
-  {
-    name: 'Eleanor Pena',
-    year: 'Graduate',
-    phone: '(414) 555-0184',
-    email: 'eleanor@plaid.com',
-    event: 'Meteor',
-    status: 'Confirm',
-  },
-  {
-    name: 'Darrell Steward',
-    year: 'Junior',
-    phone: '(281) 555-0177',
-    email: 'darrell@aws.com',
-    event: 'Northstar',
-    status: 'Pending',
-  },
-  {
-    name: 'Leslie Alexander',
-    year: 'Graduate',
-    phone: '(908) 555-0162',
-    email: 'leslie@microsoft.com',
-    event: 'Protothon 6.0',
-    status: 'Confirm',
-  },
-  {
-    name: 'Theresa Webb',
-    year: 'Sophomore',
-    phone: '(615) 555-0190',
-    email: 'theresa@doordash.com',
-    event: 'Meteor',
-    status: 'Confirm',
-  },
-  {
-    name: 'Arlene McCoy',
-    year: 'Junior',
-    phone: '(201) 555-0142',
-    email: 'arlene@asana.com',
-    event: 'Northstar',
-    status: 'Pending',
-  },
-  {
-    name: 'Darlene Robertson',
-    year: 'Graduate',
-    phone: '(414) 555-0146',
-    email: 'darlene@uber.com',
-    event: 'Protothon 6.0',
-    status: 'Confirm',
-  },
-  {
-    name: 'Jacob Patterson',
-    year: 'Senior',
-    phone: '(512) 555-0133',
-    email: 'jacob@paypal.com',
-    event: 'Meteor',
-    status: 'Confirm',
-  },
-  {
-    name: 'Esther Howard',
-    year: 'Graduate',
-    phone: '(831) 555-0122',
-    email: 'esther@meta.com',
-    event: 'Northstar',
-    status: 'Pending',
-  },
-  {
-    name: 'Annette Black',
-    year: 'Junior',
-    phone: '(347) 555-0197',
-    email: 'annette@apple.com',
-    event: 'Protothon 6.0',
-    status: 'Confirm',
-  },
-];
-
 function StatusPill({ status }) {
-  const tone = status === 'Pending' ? 'pending' : 'confirm';
-  return <span className={`status-pill ${tone}`}>{status}</span>;
+  const normalized = status ? status.toLowerCase() : '';
+  const tone = normalized === 'pending' ? 'pending' : 'confirm';
+  const label = normalized ? `${normalized.charAt(0).toUpperCase()}${normalized.slice(1)}` : '';
+  return <span className={`status-pill ${tone}`}>{label}</span>;
 }
 
 function CreatorRegistrations() {
@@ -223,6 +15,10 @@ function CreatorRegistrations() {
   const pageSize = 8;
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
+  const [registrations, setRegistrations] = useState([]);
+  const [user, setUser] = useState(() => getStoredUser());
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const normalizedQuery = searchTerm.trim().toLowerCase();
 
@@ -257,6 +53,39 @@ function CreatorRegistrations() {
   useEffect(() => {
     setPage(1);
   }, [normalizedQuery]);
+
+  useEffect(() => {
+    async function load() {
+      let currentUser = user;
+      if (!currentUser) {
+        try {
+          currentUser = await fetchMe();
+          setUser(currentUser);
+          localStorage.setItem('user', JSON.stringify(currentUser));
+        } catch (err) {
+          setError('Please sign in as a creator to view registrations.');
+          setLoading(false);
+          return;
+        }
+      }
+      setLoading(true);
+      setError('');
+      try {
+        const { registrations: rows } = await listRegistrations({
+          page: 1,
+          pageSize: 200,
+          createdBy: currentUser?.id || currentUser?._id,
+        });
+        setRegistrations(rows || []);
+      } catch (err) {
+        console.error('Failed to load registrations', err);
+        setError('Failed to load registrations');
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, [user]);
 
   useEffect(() => {
     if (page > totalPages) {
@@ -311,49 +140,58 @@ function CreatorRegistrations() {
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
-            <button type="button" className="sort-btn">
+            <button type="button" className="sort-btn" onClick={() => setPage(1)}>
               Short by: <strong>Newest</strong>
               <span aria-hidden="true">▾</span>
+            </button>
+            <button type="button" className="sort-btn" onClick={() => setPage(1)}>
+              Refresh
             </button>
           </div>
         </div>
 
-        <div className="table-wrapper">
-          <table>
-            <thead>
-              <tr>
-                <th>Customer Name</th>
-                <th>Year</th>
-                <th>Phone Number</th>
-                <th>Email</th>
-                <th>Event Name</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pageSlice.length ? (
-                pageSlice.map((row) => (
-                  <tr key={row.email}>
-                    <td>{row.name}</td>
-                    <td>{row.year}</td>
-                    <td>{row.phone}</td>
-                    <td>{row.email}</td>
-                    <td>{row.event}</td>
-                    <td>
-                      <StatusPill status={row.status} />
+        {loading ? (
+          <p className="no-results">Loading registrations...</p>
+        ) : error ? (
+          <p className="no-results">{error}</p>
+        ) : (
+          <div className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Customer Name</th>
+                  <th>Year</th>
+                  <th>Phone Number</th>
+                  <th>Email</th>
+                  <th>Event Name</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageSlice.length ? (
+                  pageSlice.map((row) => (
+                    <tr key={`${row.email}-${row.event}`}>
+                      <td>{row.name || '—'}</td>
+                      <td>{row.year || '—'}</td>
+                      <td>{row.phone || '—'}</td>
+                      <td>{row.email || '—'}</td>
+                      <td>{row.event || '—'}</td>
+                      <td>
+                        <StatusPill status={row.status} />
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={6} className="no-results">
+                      No registrations match this search.
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={6} className="no-results">
-                    No registrations match this search.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         <div className="pagination">
           <button

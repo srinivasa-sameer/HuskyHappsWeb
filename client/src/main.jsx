@@ -11,12 +11,14 @@ import SignIn from './components/SignIn.jsx';
 import GuestDiscover from './components/GuestDiscover.jsx';
 import StudentHome from './components/StudentHome.jsx';
 import StudentProfile from './components/StudentProfile.jsx';
+import StudentOnboarding from './components/StudentOnboarding.jsx';
 import CreatorHome from './components/CreatorHome.jsx';
 import CreatorAnalytics from './components/CreatorAnalytics.jsx';
 import CreatorRegistrations from './components/CreatorRegistrations.jsx';
 import CreatorCreateEvent from './components/CreatorCreateEvent.jsx';
 import CreatorCreateSuccess from './components/CreatorCreateSuccess.jsx';
 import EventDetails from './components/EventDetails.jsx';
+import CreatorOnboarding from './components/CreatorOnboarding.jsx';
 
 const router = createBrowserRouter([
   {
@@ -31,9 +33,11 @@ const router = createBrowserRouter([
       { path: 'signin/community', element: <SignIn variant="community" /> },
       { path: 'guest', element: <GuestDiscover /> },
       { path: 'student/home', element: <StudentHome /> },
+      { path: 'student/onboarding', element: <StudentOnboarding /> },
       { path: 'student/profile', element: <StudentProfile /> },
       { path: 'creator/create', element: <CreatorCreateEvent /> },
       { path: 'creator/create/success', element: <CreatorCreateSuccess /> },
+      { path: 'creator/onboarding', element: <CreatorOnboarding /> },
       { path: 'events/:id', element: <EventDetails /> },
       { path: 'creator/home', element: <CreatorHome /> },
       { path: 'creator/profile', element: <CreatorHome /> },

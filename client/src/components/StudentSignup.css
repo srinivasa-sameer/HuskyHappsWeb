@@ -108,3 +108,9 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+.form-error {
+  color: #c53030;
+  margin: 0;
+  font-weight: 600;
+}

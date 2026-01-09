@@ -1,30 +1,7 @@
-import { useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { createRegistration, getEvent, listMyRegistrations } from '../lib/api.js';
 import './EventDetails.css';
-
-const event = {
-  id: 1,
-  title: 'Meet and Greet',
-  description:
-    'Event DescriptionEvent DescriptionEvent DescriptionEvent Description. Read more',
-  dateRange: 'May 23 - May 34 2:00 - 4:00 PM',
-  time: '2:00 - 4:00 PM',
-  location: 'Location',
-  type: 'Physical Event',
-  hero:
-    'https://images.unsplash.com/photo-1459499362902-55a20553e082?auto=format&fit=crop&w=1600&q=80',
-  host: {
-    name: 'APMC',
-  },
-  attendees: {
-    total: 53,
-    avatars: [
-      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&q=60',
-      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=60',
-      'https://images.unsplash.com/photo-1463453091185-61582044d556?auto=format&fit=crop&w=100&q=60',
-    ],
-  },
-};
 
 function Badge({ children }) {
   return <span className="detail-badge">{children}</span>;
@@ -42,11 +19,14 @@ function HostPill({ name }) {
 }
 
 function AttendingPill({ attendees }) {
+  if (!attendees) return null;
+  const avatars = attendees.avatars || [];
+  const top = avatars.slice(0, 4);
   return (
     <div className="attending-pill">
       <div className="attendee-stack">
-        {attendees.avatars.map((src, idx) => (
-          <img key={src} src={src} alt="" style={{ zIndex: 3 - idx }} />
+        {top.map((src, idx) => (
+          <img key={src} src={src} alt="" style={{ zIndex: 5 - idx }} />
         ))}
         <span className="attendee-count">+{attendees.total}</span>
       </div>
@@ -57,12 +37,56 @@ function AttendingPill({ attendees }) {
 
 function EventDetails() {
   const navigate = useNavigate();
+  const { id } = useParams();
   const [params] = useSearchParams();
+  const [event, setEvent] = useState(null);
+  const [rsvpStatus, setRsvpStatus] = useState('idle'); // idle | loading | done
+  const [error, setError] = useState('');
 
   const viewer = params.get('viewer') || 'creator';
   const isCreator = viewer === 'creator';
   const isOwner = params.get('owner') !== 'false';
   const rsvped = params.get('rsvp') === 'true';
+
+  const dateDisplay = useMemo(() => {
+    if (!event?.startDateTime) return '';
+    const start = new Date(event.startDateTime);
+    const end = event.endDateTime ? new Date(event.endDateTime) : null;
+    const datePart = start.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+    });
+    const startTime = start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const endTime =
+      end && end.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const timeRange = endTime ? `${startTime} - ${endTime}` : startTime;
+    return `${datePart} ${timeRange}`;
+  }, [event]);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const evt = await getEvent(id);
+        setEvent(evt);
+      } catch (err) {
+        console.error('Failed to load event', err);
+      }
+    }
+    load();
+  }, [id]);
+
+  useEffect(() => {
+    async function checkRegistration() {
+      try {
+        const regs = await listMyRegistrations();
+        const has = regs?.some((r) => (r.event?._id || r.event?.id || r.event) === id);
+        if (has) setRsvpStatus('done');
+      } catch (err) {
+        // ignore unauthenticated errors
+      }
+    }
+    checkRegistration();
+  }, [id]);
 
   const actions = useMemo(() => {
     if (isCreator) {
@@ -89,13 +113,38 @@ function EventDetails() {
       <div className="action-row single">
         <button
           type="button"
-          className={`action-btn primary ${rsvped ? 'disabled' : ''}`}
+          className={`action-btn primary ${rsvped || rsvpStatus === 'done' ? 'disabled' : ''}`}
+          disabled={rsvped || rsvpStatus === 'done' || rsvpStatus === 'loading'}
+          onClick={async () => {
+            setError('');
+            setRsvpStatus('loading');
+            try {
+              await createRegistration(id, {});
+              setRsvpStatus('done');
+            } catch (err) {
+              setError(err.response?.data?.message || 'Could not register. Please sign in.');
+              setRsvpStatus('idle');
+            }
+          }}
         >
-          {rsvped ? 'RSVPed' : 'RSVP'}
+          {rsvped || rsvpStatus === 'done'
+            ? 'Registered'
+            : rsvpStatus === 'loading'
+              ? 'Registering...'
+              : 'Register'}
         </button>
+        {error && <p className="rsvp-error">{error}</p>}
       </div>
     );
-  }, [isCreator, isOwner, navigate, rsvped]);
+  }, [isCreator, isOwner, navigate, rsvped, rsvpStatus, id, error]);
+
+  if (!event) {
+    return (
+      <section className="event-details-page">
+        <p>Loading event...</p>
+      </section>
+    );
+  }
 
   return (
     <section className="event-details-page">
@@ -142,13 +191,19 @@ function EventDetails() {
       )}
 
       <div className="detail-hero">
-        <img src={event.hero} alt={event.title} />
+        <img
+          src={
+            event.coverImage ||
+            'https://images.unsplash.com/photo-1459499362902-55a20553e082?auto=format&fit=crop&w=1600&q=80'
+          }
+          alt={event.title}
+        />
       </div>
 
       <div className="detail-meta">
         <div className="detail-header">
-          <Badge>{event.type}</Badge>
-          <HostPill name={event.host.name} />
+          <Badge>{event.tags?.[0] || event.type || 'Event'}</Badge>
+          <HostPill name={event.createdBy?.name || event.host?.name || 'Host'} />
         </div>
 
         <div className="detail-title-row">
@@ -156,21 +211,20 @@ function EventDetails() {
             <h3>{event.title}</h3>
             <p className="detail-description">{event.description}</p>
           </div>
-          <AttendingPill attendees={event.attendees} />
+          {event.attendees && <AttendingPill attendees={event.attendees} />}
         </div>
 
-        <div className="detail-info">
+        <div className="detail-info single-row">
           <div className="info-item">
             <span aria-hidden="true">📅</span>
             <div>
-              <p>{event.dateRange}</p>
-              <p>{event.time}</p>
+              <p>{dateDisplay}</p>
             </div>
           </div>
           <div className="info-item">
             <span aria-hidden="true">📍</span>
             <div>
-              <p>{event.location}</p>
+              <p>{event.venue}</p>
             </div>
           </div>
         </div>

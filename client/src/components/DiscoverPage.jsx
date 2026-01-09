@@ -38,13 +38,15 @@ function TabBar({ tabs = [], activeTabIndex = 0 }) {
   );
 }
 
-function SectionHeader({ title, actionLabel = 'See all' }) {
+function SectionHeader({ title, actionLabel = 'See all', onAction, showAction = false }) {
   return (
     <div className="discover-section-header">
       <h3>{title}</h3>
-      <button type="button" className="link-btn">
-        {actionLabel}
-      </button>
+      {showAction && (
+        <button type="button" className="link-btn" onClick={onAction}>
+          {actionLabel}
+        </button>
+      )}
     </div>
   );
 }
@@ -52,30 +54,9 @@ function SectionHeader({ title, actionLabel = 'See all' }) {
 function UserSummary({ user }) {
   if (!user) return null;
 
-  const initials =
-    user.initials ||
-    user.name
-      ?.split(' ')
-      .map((part) => part[0])
-      .slice(0, 2)
-      .join('')
-      .toUpperCase();
-
   return (
     <div className="user-summary">
       <div className="user-primary">
-        <div
-          className="user-avatar"
-          style={{
-            background: user.avatarColor || '#0f172a',
-          }}
-        >
-          {user.avatarUrl ? (
-            <img src={user.avatarUrl} alt={user.name} />
-          ) : (
-            <span>{initials}</span>
-          )}
-        </div>
         <div>
           <p className="eyebrow">{user.greeting || 'Welcome back'}</p>
           <h2 className="user-name">{user.name}</h2>
@@ -97,22 +78,37 @@ function UserSummary({ user }) {
   );
 }
 
-function DiscoverSection({ section }) {
-  if (!section.items?.length) return null;
+function DiscoverSection({ section, onSeeAll }) {
+  if (!section.items?.length) {
+    return (
+      <div className="discover-section">
+        <SectionHeader title={section.title} />
+        <p className="discover-empty">No events in this section yet.</p>
+      </div>
+    );
+  }
+
+  const showAction = (section.items?.length || 0) > section.visibleCount;
+  const itemsToShow = section.items.slice(0, section.visibleCount);
 
   return (
     <div className="discover-section">
-      <SectionHeader title={section.title} actionLabel={section.actionLabel} />
+      <SectionHeader
+        title={section.title}
+        actionLabel={section.actionLabel}
+        showAction={showAction}
+        onAction={() => onSeeAll?.(section)}
+      />
 
       {section.type === 'featured' ? (
         <div className="featured-grid">
-          {section.items.map((item) => (
+          {itemsToShow.map((item) => (
             <FeaturedEventCard key={item.id} {...item} />
           ))}
         </div>
       ) : (
         <div className="upcoming-row">
-          {section.items.map((item) => (
+          {itemsToShow.map((item) => (
             <MiniEventCard key={item.id} {...item} />
           ))}
         </div>
@@ -140,6 +136,7 @@ function DiscoverPage({
         actionLabel: 'See all',
         type: 'featured',
         items: featuredEvents,
+        visibleCount: 3,
       },
       {
         key: 'upcoming',
@@ -147,6 +144,7 @@ function DiscoverPage({
         actionLabel: 'See all',
         type: 'mini',
         items: upcomingEvents,
+        visibleCount: 6,
       },
       {
         key: 'suggested',
@@ -154,6 +152,7 @@ function DiscoverPage({
         actionLabel: 'See all',
         type: 'mini',
         items: suggestedEvents,
+        visibleCount: 6,
       },
     ].filter((section) => section.items?.length);
 
@@ -180,6 +179,12 @@ function DiscoverPage({
     ? filteredSections
     : computedSections;
 
+  const handleSeeAll = (section) => {
+    // Placeholder: navigate or expand; currently logs for visibility.
+    // This can be hooked up to a dedicated route if needed.
+    console.log('See all clicked for section', section.key || section.title);
+  };
+
   return (
     <section className="discover">
       <SearchBar
@@ -192,9 +197,17 @@ function DiscoverPage({
 
       <UserSummary user={user} />
 
-      {sectionsToRender.map((section) => (
-        <DiscoverSection key={section.key || section.title} section={section} />
-      ))}
+      {sectionsToRender.length ? (
+        sectionsToRender.map((section) => (
+          <DiscoverSection
+            key={section.key || section.title}
+            section={section}
+            onSeeAll={handleSeeAll}
+          />
+        ))
+      ) : (
+        <p className="discover-empty">No events to show yet.</p>
+      )}
 
       {normalizedQuery && sectionsToRender.length === 0 && (
         <p className="discover-empty">No matches found for this search.</p>

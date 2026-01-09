@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import heroImage from '../assets/hero.png';
 import './HeroSection.css';
+import heroImage from '../assets/hero.png';
 
 function HeroSection({ onGetStarted }) {
   const navigate = useNavigate();
@@ -29,7 +29,8 @@ function HeroSection({ onGetStarted }) {
           <span className="accent">Event Companion!</span>
         </h1>
         <p className="subhead">
-          Launch your event, connect your circle, and manage tickets all in one place.
+          Launch your event, connect your circle, and manage tickets all in one
+          place.
         </p>
         <button
           id="get-started"

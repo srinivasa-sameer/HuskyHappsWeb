@@ -146,20 +146,33 @@
 .attendee-stack {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 0;
 }
 
 .attendee-stack img {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #f6f8fb;
+  border: 2px solid #fff;
+  margin-left: -10px;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.12);
+  background: #eef2f7;
 }
 
 .attendee-count {
+  background: #ffffff;
+  color: #0f172a;
+  border: 2px solid #0f172a;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-weight: 800;
-  color: #6b7280;
+  margin-left: -10px;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.12);
 }
 
 .attending-text {
@@ -227,6 +240,12 @@
 .action-btn.disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.rsvp-error {
+  color: #c53030;
+  font-weight: 600;
+  margin: 8px 0 0;
 }
 
 @media (max-width: 840px) {

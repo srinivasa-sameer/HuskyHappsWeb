@@ -9,9 +9,12 @@ export function FeaturedEventCard({
   dateDay,
   dateMonth,
   tags = [],
-  ctaLabel = 'RSVP',
+  ctaLabel = 'Register',
   image,
   secondary,
+  rsvped = false,
+  isSaved = false,
+  onToggleSave,
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -37,7 +40,19 @@ export function FeaturedEventCard({
           <span className="date-day">{dateDay}</span>
           <span className="date-month">{dateMonth}</span>
         </div>
-        <button type="button" className="icon-btn heart" aria-label="Like" />
+        {viewer === 'student' && (
+          <button
+            type="button"
+            className={`icon-btn heart ${isSaved ? 'heart-saved' : ''}`}
+            aria-label="Save event"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSave?.(id, isSaved);
+            }}
+          >
+            {isSaved ? '♥' : '♡'}
+          </button>
+        )}
         <button type="button" className="icon-btn share" aria-label="Share" />
       </div>
       <div className="event-body">
@@ -50,23 +65,24 @@ export function FeaturedEventCard({
               {tag}
             </span>
           ))}
-          <button
-            type="button"
-            className={`pill-cta ${secondary ? 'pill-cta-secondary' : ''}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              goToDetails();
-            }}
-          >
-            {ctaLabel}
-          </button>
-        </div>
+        <button
+          type="button"
+          className={`pill-cta ${secondary ? 'pill-cta-secondary' : ''} ${rsvped ? 'pill-cta-disabled' : ''}`}
+          disabled={rsvped}
+          onClick={(e) => {
+            e.stopPropagation();
+            goToDetails();
+          }}
+        >
+          {rsvped ? 'Registered' : ctaLabel}
+        </button>
       </div>
-    </article>
+    </div>
+  </article>
   );
 }
 
-export function MiniEventCard({ id = 1, title, subtitle, venue, price, image }) {
+export function MiniEventCard({ id = 1, title, subtitle, venue, price, image, status }) {
   const navigate = useNavigate();
   const location = useLocation();
   const viewer = location.pathname.startsWith('/creator') ? 'creator' : 'student';
@@ -91,7 +107,9 @@ export function MiniEventCard({ id = 1, title, subtitle, venue, price, image }) 
         <p className="mini-sub">{subtitle}</p>
         <p className="mini-venue">{venue}</p>
       </div>
-      <div className="mini-price">{price}</div>
+      <div className={`mini-price ${status ? 'mini-status' : ''}`}>
+        {status || price}
+      </div>
     </article>
   );
 }

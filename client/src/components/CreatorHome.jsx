@@ -1,53 +1,51 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './CreatorHome.css';
 import { FeaturedEventCard, MiniEventCard } from './EventCards.jsx';
-
-const creator = {
-  name: '@Husky.club',
-  role: 'Student Club',
-  followers: 824,
-  following: 24,
-  about:
-    'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
-  avatar:
-    'https://images.unsplash.com/photo-1582719478248-533c8d56c6b7?auto=format&fit=crop&w=400&q=60',
-};
-
-const featuredEvents = [
-  {
-    id: 1,
-    title: 'Protothon 6.0',
-    time: 'November 22nd 5:00 PM',
-    venue: 'Curry Student Center',
-    dateDay: '12',
-    dateMonth: 'May',
-    tags: ['Physical', 'Free'],
-    ctaLabel: 'Edit',
-    secondary: true,
-  },
-  {
-    id: 2,
-    title: 'Meteor 2025 Cohort',
-    time: 'September 22nd 4:00 PM',
-    venue: 'Curry Student Center',
-    dateDay: '12',
-    dateMonth: 'May',
-    tags: ['Physical', 'Free'],
-    ctaLabel: 'Edit',
-    secondary: true,
-  },
-];
-
-const upcomingEvents = [1, 2, 3].map((id) => ({
-  id,
-  title: 'Dance party at the top of the town',
-  subtitle: 'Thur 26 May, 10pm',
-  venue: id === 1 ? 'Google meet' : 'Lekki lagos',
-  price: id === 1 ? 'Free' : '$30.00',
-}));
+import { fetchMe, getStoredUser, listEvents } from '../lib/api.js';
+import { toFeaturedCard, toMiniCard } from '../lib/formatters.js';
 
 function CreatorHome() {
   const navigate = useNavigate();
+  const [creator, setCreator] = useState(() => getStoredUser());
+  const [featuredEvents, setFeaturedEvents] = useState([]);
+  const [upcomingEvents, setUpcomingEvents] = useState([]);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const user = await fetchMe();
+        const userId = user.id || user._id;
+        setCreator({
+          name: user.name,
+          role: user.role === 'creator' ? 'Student Club' : user.role,
+          followers: user.followersCount ?? 0,
+          following: user.followingCount ?? 0,
+          about: user.clubDescription || user.subtitle || 'Welcome back!',
+          level:
+            user.level === 'grad'
+              ? 'Graduate Student Club'
+              : user.level === 'undergrad'
+                ? 'Undergraduate Student Club'
+                : '',
+          avatar: user.avatarUrl,
+          avatarColor: user.avatarColor,
+        });
+        localStorage.setItem('user', JSON.stringify(user));
+
+        const events = await listEvents({ createdBy: userId, limit: 20, status: 'published' });
+        const now = new Date();
+        const futureEvents = events
+          .filter((evt) => new Date(evt.startDateTime) > now)
+          .sort((a, b) => new Date(a.startDateTime) - new Date(b.startDateTime));
+        setFeaturedEvents(events.slice(0, 2).map((evt) => ({ ...toFeaturedCard(evt), ctaLabel: 'Edit', secondary: true })));
+        setUpcomingEvents(futureEvents.slice(0, 2).map(toMiniCard));
+      } catch (err) {
+        console.error('Failed to load creator data', err);
+      }
+    }
+    load();
+  }, []);
 
   return (
     <section className="creator-page">
@@ -86,32 +84,32 @@ function CreatorHome() {
       <div className="creator-main">
         <aside className="creator-card">
           <div className="creator-avatar">
-            <img src={creator.avatar} alt={creator.name} />
+            {creator?.avatar ? (
+              <img src={creator.avatar} alt={creator.name} />
+            ) : (
+              <div className="avatar-fallback">{creator?.name?.[0] || '?'}</div>
+            )}
           </div>
           <div className="creator-identity">
-            <h3>{creator.name}</h3>
-            <p className="creator-role">{creator.role}</p>
+            <h3>{creator?.name || 'Your club'}</h3>
+            <p className="creator-role">{creator?.role || 'Creator'}</p>
           </div>
           <div className="creator-divider" aria-hidden="true" />
           <div className="creator-stats">
             <div className="stat">
               <span className="stat-label">Followers</span>
-              <span className="stat-value">{creator.followers}</span>
+              <span className="stat-value">{creator?.followers ?? '—'}</span>
             </div>
             <div className="stat">
               <span className="stat-label">Following</span>
-              <span className="stat-value">{creator.following}</span>
+              <span className="stat-value">{creator?.following ?? '—'}</span>
             </div>
           </div>
           <div className="creator-divider" aria-hidden="true" />
           <div className="creator-about">
             <h4>About</h4>
-            <p>
-              {creator.about}{' '}
-              <button type="button" className="link-inline">
-                Read More
-              </button>
-            </p>
+            <p>{creator?.about || 'Tell students about your club or community.'}</p>
+            {creator?.level && <p className="creator-role">{creator.level}</p>}
           </div>
         </aside>
 
@@ -123,11 +121,15 @@ function CreatorHome() {
             </button>
           </div>
 
-          <div className="featured-grid">
-            {featuredEvents.map((card) => (
-              <FeaturedEventCard key={card.id} {...card} />
-            ))}
-          </div>
+          {featuredEvents.length ? (
+            <div className="featured-grid">
+              {featuredEvents.map((card) => (
+                <FeaturedEventCard key={card.id} {...card} />
+              ))}
+            </div>
+          ) : (
+            <p className="no-results">No events created yet.</p>
+          )}
 
           <div className="section-header">
             <h3>Upcoming Events</h3>
@@ -136,11 +138,15 @@ function CreatorHome() {
             </button>
           </div>
 
-          <div className="upcoming-row">
-            {upcomingEvents.map((card) => (
-              <MiniEventCard key={card.id} {...card} />
-            ))}
-          </div>
+          {upcomingEvents.length ? (
+            <div className="upcoming-row">
+              {upcomingEvents.map((card) => (
+                <MiniEventCard key={card.id} {...card} />
+              ))}
+            </div>
+          ) : (
+            <p className="no-results">No upcoming events.</p>
+          )}
         </div>
       </div>
     </section>

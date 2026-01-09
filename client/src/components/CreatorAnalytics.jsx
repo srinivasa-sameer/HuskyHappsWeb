@@ -1,36 +1,7 @@
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './CreatorAnalytics.css';
-
-const statCards = [
-  { label: 'Recent Registrations', value: '2,318', delta: '+6.08%' },
-  { label: 'Post Views', value: '7,265', delta: '+11.01%' },
-  { label: 'Account Visits', value: '3,671', delta: '-0.03%' },
-  { label: 'New Followers', value: '156', delta: '+15.03%' },
-];
-
-const chartPoints = [
-  [5, 12],
-  [15, 10],
-  [25, 18],
-  [35, 22],
-  [45, 16],
-  [55, 26],
-  [65, 20],
-  [75, 24],
-  [85, 22],
-];
-
-const chartPointsLast = [
-  [5, 6],
-  [15, 14],
-  [25, 20],
-  [35, 12],
-  [45, 8],
-  [55, 14],
-  [65, 11],
-  [75, 17],
-  [85, 28],
-];
+import { fetchMe, listEvents, listRegistrations } from '../lib/api.js';
 
 function StatCard({ label, value, delta }) {
   const isPositive = delta.startsWith('+');
@@ -69,6 +40,77 @@ function Polyline({ points, stroke, dashed }) {
 
 function CreatorAnalytics() {
   const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [registrations, setRegistrations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [activeMetric, setActiveMetric] = useState('users'); // users | events | status
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const me = await fetchMe();
+        setUser(me);
+        const creatorId = me.id || me._id;
+        const evts = await listEvents({ createdBy: creatorId, limit: 200, status: 'published' });
+        setEvents(evts);
+        const regs = await listRegistrations({ createdBy: creatorId, pageSize: 500 });
+        setRegistrations(regs.registrations || regs);
+      } catch (err) {
+        console.error('Failed to load analytics data', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
+
+  const stats = useMemo(() => {
+    const upcoming = events.filter((evt) => new Date(evt.startDateTime) > new Date());
+    return [
+      { label: 'Registrations', value: registrations.length || 0, delta: '+0%' },
+      { label: 'Published events', value: events.length || 0, delta: '+0%' },
+      { label: 'Upcoming events', value: upcoming.length || 0, delta: '+0%' },
+      { label: 'Followers', value: user?.followersCount ?? 0, delta: '+0%' },
+    ];
+  }, [events, registrations, user]);
+
+  const chartData = useMemo(() => {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
+    const counts = months.map((_m, idx) =>
+      events.filter((evt) => new Date(evt.startDateTime).getMonth() === idx).length,
+    );
+    const regCounts = months.map((_m, idx) => {
+      const eventIds = events
+        .filter((evt) => new Date(evt.startDateTime).getMonth() === idx)
+        .map((e) => e.id || e._id);
+      return registrations.filter((r) => eventIds.includes(r.event?._id || r.event?.id)).length;
+    });
+    const toPoints = (arr) => {
+      const max = Math.max(...arr, 1);
+      return arr.map((val, idx) => {
+        const x = 10 + (idx * 80) / (arr.length - 1 || 1);
+        const y = 55 - (val / max) * 40;
+        return [x, y];
+      });
+    };
+    return {
+      months,
+      eventPoints: toPoints(counts),
+      regPoints: toPoints(regCounts),
+    };
+  }, [events, registrations]);
+
+  const statusBreakdown = useMemo(() => {
+    const counts = events.reduce(
+      (acc, evt) => {
+        acc[evt.status || 'unknown'] = (acc[evt.status || 'unknown'] || 0) + 1;
+        return acc;
+      },
+      {},
+    );
+    return counts;
+  }, [events]);
 
   return (
     <section className="analytics-page">
@@ -110,7 +152,7 @@ function CreatorAnalytics() {
         </div>
 
         <div className="stat-grid">
-          {statCards.map((card) => (
+          {stats.map((card) => (
             <StatCard key={card.label} {...card} />
           ))}
         </div>
@@ -118,42 +160,81 @@ function CreatorAnalytics() {
         <div className="chart-card">
           <div className="chart-meta">
             <div className="chart-tabs">
-              <button type="button" className="chart-tab active">
+              <button
+                type="button"
+                className={`chart-tab ${activeMetric === 'users' ? 'active' : 'ghost'}`}
+                onClick={() => setActiveMetric('users')}
+              >
                 Total Users
               </button>
-              <button type="button" className="chart-tab ghost">
+              <button
+                type="button"
+                className={`chart-tab ${activeMetric === 'events' ? 'active' : 'ghost'}`}
+                onClick={() => setActiveMetric('events')}
+              >
                 Total Events
               </button>
-              <button type="button" className="chart-tab ghost">
+              <button
+                type="button"
+                className={`chart-tab ${activeMetric === 'status' ? 'active' : 'ghost'}`}
+                onClick={() => setActiveMetric('status')}
+              >
                 Operating Status
               </button>
             </div>
-            <div className="chart-legend">
-              <div className="legend-item">
-                <span className="legend-dot this-year" />
-                This year
-              </div>
-              <div className="legend-item">
-                <span className="legend-dot last-year" />
-                Last year
+              <div className="chart-legend">
+                <div className="legend-item">
+                  <span className="legend-dot this-year" />
+                  Events per month
+                </div>
+                <div className="legend-item">
+                  <span className="legend-dot last-year" />
+                  Registrations per month
+                </div>
               </div>
             </div>
-          </div>
 
-          <svg
-            viewBox="0 0 100 60"
-            className="area-chart"
-            preserveAspectRatio="none"
-          >
-            <Polyline points={chartPoints} stroke="#f70d0d" />
-            <Polyline points={chartPointsLast} stroke="#1f2937" dashed />
-          </svg>
+          {activeMetric === 'status' ? (
+            Object.keys(statusBreakdown).length ? (
+              <div className="status-grid">
+                {Object.entries(statusBreakdown).map(([status, count]) => (
+                  <div key={status} className="status-card">
+                    <p className="stat-label">{status}</p>
+                    <p className="stat-value">{count}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="discover-empty">No status data yet. Create events to see status.</p>
+            )
+          ) : events.length ? (
+            <>
+              <svg
+                viewBox="0 0 100 60"
+                className="area-chart"
+                preserveAspectRatio="none"
+              >
+                {activeMetric === 'users' ? (
+                  <>
+                    <Polyline points={chartData.eventPoints} stroke="#f70d0d" />
+                    <Polyline points={chartData.regPoints} stroke="#1f2937" dashed />
+                  </>
+                ) : (
+                  <>
+                    <Polyline points={chartData.eventPoints} stroke="#f70d0d" />
+                  </>
+                )}
+              </svg>
 
-          <div className="chart-xaxis">
-            {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'].map((m) => (
-              <span key={m}>{m}</span>
-            ))}
-          </div>
+              <div className="chart-xaxis">
+                {chartData.months.map((m) => (
+                  <span key={m}>{m}</span>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="discover-empty">No analytics yet. Create an event to see insights.</p>
+          )}
         </div>
       </div>
     </section>
