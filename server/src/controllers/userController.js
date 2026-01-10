@@ -4,7 +4,12 @@ const Registration = require('../models/Registration');
 
 async function getMe(req, res, next) {
   try {
-    const user = await User.findById(req.user._id).select('-password').populate('savedEvents');
+    const user = await User.findById(req.user._id)
+      .select('-password')
+      .populate({
+        path: 'savedEvents',
+        populate: { path: 'createdBy', select: 'name role subtitle clubDescription' },
+      });
     res.json({ user });
   } catch (err) {
     next(err);
@@ -13,7 +18,10 @@ async function getMe(req, res, next) {
 
 async function listSavedEvents(req, res, next) {
   try {
-    const user = await User.findById(req.user._id).populate('savedEvents');
+    const user = await User.findById(req.user._id).populate({
+      path: 'savedEvents',
+      populate: { path: 'createdBy', select: 'name role subtitle clubDescription' },
+    });
     res.json({ events: user.savedEvents || [] });
   } catch (err) {
     next(err);
@@ -49,7 +57,11 @@ async function removeSavedEvent(req, res, next) {
 async function listMyRegistrations(req, res, next) {
   try {
     const registrations = await Registration.find({ user: req.user._id })
-      .populate('event', 'title startDateTime venue coverImage price isFree tags')
+      .populate({
+        path: 'event',
+        select: 'title startDateTime venue coverImage price isFree tags createdBy',
+        populate: { path: 'createdBy', select: 'name role subtitle clubDescription' },
+      })
       .sort({ createdAt: -1 });
 
     res.json({
@@ -100,6 +112,21 @@ async function updateProfile(req, res, next) {
   }
 }
 
+async function getUserById(req, res, next) {
+  try {
+    const user = await User.findById(req.params.id).select(
+      'name role subtitle avatarUrl avatarColor followersCount followingCount level clubDescription',
+    );
+    if (!user) {
+      res.status(404);
+      throw new Error('User not found');
+    }
+    res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   getMe,
   listSavedEvents,
@@ -107,4 +134,5 @@ module.exports = {
   removeSavedEvent,
   listMyRegistrations,
   updateProfile,
+  getUserById,
 };

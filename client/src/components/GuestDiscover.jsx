@@ -1,35 +1,54 @@
-import { useEffect, useState } from 'react';
-import { listEvents } from '../lib/api.js';
+import { useEffect, useMemo } from 'react';
 import { toFeaturedCard, toMiniCard } from '../lib/formatters.js';
 import DiscoverPage from './DiscoverPage.jsx';
+import { useEventStore } from '../state/EventStore.jsx';
 
-const tabs = ['Search Location', 'Discover', 'Meetups', 'Tech', 'Cultural'];
+const tabs = ['Discover', 'Meetups', 'Tech', 'Cultural'];
 
 function GuestDiscover() {
-  const [featuredEvents, setFeaturedEvents] = useState([]);
-  const [upcomingEvents, setUpcomingEvents] = useState([]);
+  const { state, refreshPublicEvents } = useEventStore();
 
   useEffect(() => {
     async function load() {
       try {
-        const events = await listEvents({ status: 'published', limit: 20 });
-        const now = new Date();
-        const futureEvents = events
-          .filter((evt) => new Date(evt.startDateTime) > now)
-          .sort((a, b) => new Date(a.startDateTime) - new Date(b.startDateTime));
-        setFeaturedEvents(futureEvents.slice(0, 3).map(toFeaturedCard));
-        setUpcomingEvents(futureEvents.slice(0, 2).map(toMiniCard));
+        await refreshPublicEvents({ status: 'published', limit: 20 });
       } catch (err) {
         console.error('Failed to load events', err);
       }
     }
     load();
-  }, []);
+  }, [refreshPublicEvents]);
+
+  const publicEvents = useMemo(
+    () =>
+      state.publicEventIds
+        .map((id) => state.eventsById[id])
+        .filter(Boolean),
+    [state.eventsById, state.publicEventIds],
+  );
+
+  const { featuredEvents, upcomingEvents } = useMemo(() => {
+    const now = new Date();
+    const weekFromNow = new Date(now);
+    weekFromNow.setDate(now.getDate() + 7);
+    const futureEvents = publicEvents
+      .filter((evt) => new Date(evt.startDateTime) > now)
+      .sort((a, b) => new Date(a.startDateTime) - new Date(b.startDateTime));
+    return {
+      featuredEvents: futureEvents
+        .filter((evt) => {
+          const start = new Date(evt.startDateTime);
+          return start >= now && start <= weekFromNow;
+        })
+        .map(toFeaturedCard),
+      upcomingEvents: futureEvents.slice(0, 2).map(toMiniCard),
+    };
+  }, [publicEvents]);
 
   return (
-    <DiscoverPage
+      <DiscoverPage
       tabs={tabs}
-      activeTabIndex={1}
+      activeTabIndex={0}
       featuredEvents={featuredEvents}
       upcomingEvents={upcomingEvents}
     />

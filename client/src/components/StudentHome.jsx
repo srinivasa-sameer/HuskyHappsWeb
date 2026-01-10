@@ -1,76 +1,39 @@
-import { useEffect, useState } from 'react';
-import {
-  fetchMe,
-  getStoredUser,
-  listEvents,
-  listMyRegistrations,
-  listSavedEvents,
-  saveEvent,
-  removeSavedEvent,
-} from '../lib/api.js';
+import { useEffect, useMemo, useState } from 'react';
+import { fetchMe, getStoredUser } from '../lib/api.js';
 import { toFeaturedCard, toMiniCard } from '../lib/formatters.js';
 import DiscoverPage from './DiscoverPage.jsx';
+import { useEventStore } from '../state/EventStore.jsx';
 
-const tabs = ['Search Location', 'Discover', 'Meetups', 'Tech', 'Cultural'];
+const tabs = ['Discover', 'Meetups', 'Tech', 'Cultural'];
 
 function StudentHome() {
-  const [featuredEvents, setFeaturedEvents] = useState([]);
-  const [upcomingEvents, setUpcomingEvents] = useState([]);
-  const [suggestedEvents, setSuggestedEvents] = useState([]);
+  const {
+    state,
+    savedIdSet,
+    registrationIdSet,
+    refreshPublicEvents,
+    refreshRegistrations,
+    refreshSavedEvents,
+    registerEvent,
+    toggleSave,
+  } = useEventStore();
   const [user, setUser] = useState(() => getStoredUser());
-  const [greeting, setGreeting] = useState('Welcome');
-  const [registrationIds, setRegistrationIds] = useState(new Set());
-  const [savedIds, setSavedIds] = useState(new Set());
 
   useEffect(() => {
     async function load() {
       try {
-        const events = await listEvents({ status: 'published', limit: 30 });
-        const now = new Date();
-        const futureEvents = events
-          .filter((evt) => new Date(evt.startDateTime) > now)
-          .sort((a, b) => new Date(a.startDateTime) - new Date(b.startDateTime));
-        let regIds = new Set();
-        let saved = new Set();
+        await refreshPublicEvents({ status: 'published', limit: 30 });
         try {
-          const regs = await listMyRegistrations();
-          regIds = new Set(
-            (regs || []).map((r) => r.event?._id || r.event?.id || r.event),
-          );
-          setRegistrationIds(regIds);
-          const savedEvents = await listSavedEvents();
-          saved = new Set((savedEvents || []).map((e) => e._id || e.id));
-          setSavedIds(saved);
-        } catch (err) {
+          await Promise.all([refreshRegistrations(), refreshSavedEvents()]);
+        } catch {
           // ignore if not logged in
         }
-        setFeaturedEvents(
-          events.slice(0, 3).map((evt) => ({
-            ...toFeaturedCard(evt),
-            rsvped: regIds.has(evt._id || evt.id),
-            isSaved: saved.has(evt._id || evt.id),
-          })),
-        );
-        setUpcomingEvents(
-          futureEvents.slice(0, 2).map((evt) => ({
-            ...toMiniCard(evt),
-            status: regIds.has(evt._id || evt.id) ? 'Registered' : undefined,
-            isSaved: saved.has(evt._id || evt.id),
-          })),
-        );
-        setSuggestedEvents(
-          futureEvents.slice(2, 8).map((evt) => ({
-            ...toMiniCard(evt),
-            status: regIds.has(evt._id || evt.id) ? 'Registered' : undefined,
-            isSaved: saved.has(evt._id || evt.id),
-          })),
-        );
       } catch (err) {
         console.error('Failed to load events', err);
       }
     }
     load();
-  }, []);
+  }, [refreshPublicEvents, refreshRegistrations, refreshSavedEvents]);
 
   useEffect(() => {
     async function loadUser() {
@@ -87,17 +50,60 @@ function StudentHome() {
     }
   }, [user]);
 
+  const greeting = useMemo(() => {
+    if (!user) return 'Welcome';
+    const key = `hasSeenWelcome:${user.id || user._id || user.email}`;
+    return localStorage.getItem(key) ? 'Welcome back' : 'Welcome';
+  }, [user]);
+
   useEffect(() => {
     if (!user) return;
     const key = `hasSeenWelcome:${user.id || user._id || user.email}`;
-    const seen = localStorage.getItem(key);
-    if (seen) {
-      setGreeting('Welcome back');
-    } else {
-      setGreeting('Welcome');
+    if (!localStorage.getItem(key)) {
       localStorage.setItem(key, 'true');
     }
   }, [user]);
+
+  const publicEvents = useMemo(
+    () =>
+      state.publicEventIds
+        .map((id) => state.eventsById[id])
+        .filter(Boolean),
+    [state.eventsById, state.publicEventIds],
+  );
+
+  const { featuredEvents, upcomingEvents, suggestedEvents } = useMemo(() => {
+    const now = new Date();
+    const weekFromNow = new Date(now);
+    weekFromNow.setDate(now.getDate() + 7);
+    const futureEvents = publicEvents
+      .filter((evt) => new Date(evt.startDateTime) > now)
+      .sort((a, b) => new Date(a.startDateTime) - new Date(b.startDateTime));
+    const featured = publicEvents
+      .filter((evt) => {
+        const start = new Date(evt.startDateTime);
+        return start >= now && start <= weekFromNow;
+      })
+      .sort((a, b) => new Date(a.startDateTime) - new Date(b.startDateTime))
+      .map((evt) => ({
+        ...toFeaturedCard(evt),
+        rsvped: registrationIdSet.has(evt._id || evt.id),
+        isSaved: savedIdSet.has(evt._id || evt.id),
+      }));
+    const upcoming = futureEvents.slice(0, 2).map((evt) => ({
+      ...toMiniCard(evt),
+      status: registrationIdSet.has(evt._id || evt.id) ? 'Registered' : undefined,
+      isRegistered: registrationIdSet.has(evt._id || evt.id),
+      isSaved: savedIdSet.has(evt._id || evt.id),
+    }));
+    const suggested = futureEvents.slice(2, 8).map((evt) => ({
+      ...toMiniCard(evt),
+      status: registrationIdSet.has(evt._id || evt.id) ? 'Registered' : undefined,
+      isRegistered: registrationIdSet.has(evt._id || evt.id),
+      isSaved: savedIdSet.has(evt._id || evt.id),
+    }));
+    return { featuredEvents: featured, upcomingEvents: upcoming, suggestedEvents: suggested };
+  }, [publicEvents, registrationIdSet, savedIdSet]);
 
   return (
     <DiscoverPage
@@ -108,90 +114,52 @@ function StudentHome() {
           avatarColor: user.avatarColor || '#0f172a',
           greeting,
           badges: [
-            { label: 'Saved events', value: savedIds.size },
-            { label: 'Tickets', value: registrationIds.size },
+            { label: 'Saved events', value: savedIdSet.size },
+            { label: 'Tickets', value: registrationIdSet.size },
           ],
         }
       }
       tabs={tabs}
-      activeTabIndex={1}
+      activeTabIndex={0}
       featuredEvents={featuredEvents.map((evt) => ({
         ...evt,
+        onRegister: async (eventId) => {
+          try {
+            await registerEvent(eventId);
+          } catch (err) {
+            console.error('Failed to register from card', err);
+          }
+        },
         onToggleSave: async () => {
           try {
-            if (savedIds.has(evt.id)) {
-              await removeSavedEvent(evt.id);
-              setSavedIds((prev) => {
-                const next = new Set(prev);
-                next.delete(evt.id);
-                return next;
-              });
-            } else {
-              await saveEvent(evt.id);
-              setSavedIds((prev) => new Set(prev).add(evt.id));
-            }
-            setFeaturedEvents((prev) =>
-              prev.map((e) =>
-                e.id === evt.id ? { ...e, isSaved: !savedIds.has(evt.id) } : e,
-              ),
-            );
+            await toggleSave(evt.id);
           } catch (err) {
             console.error('Failed to toggle saved event', err);
           }
         },
-        isSaved: savedIds.has(evt.id),
+        isSaved: savedIdSet.has(evt.id),
       }))}
       upcomingEvents={upcomingEvents.map((evt) => ({
         ...evt,
         onToggleSave: async () => {
           try {
-            if (savedIds.has(evt.id)) {
-              await removeSavedEvent(evt.id);
-              setSavedIds((prev) => {
-                const next = new Set(prev);
-                next.delete(evt.id);
-                return next;
-              });
-            } else {
-              await saveEvent(evt.id);
-              setSavedIds((prev) => new Set(prev).add(evt.id));
-            }
-            setUpcomingEvents((prev) =>
-              prev.map((e) =>
-                e.id === evt.id ? { ...e, isSaved: !savedIds.has(evt.id) } : e,
-              ),
-            );
+            await toggleSave(evt.id);
           } catch (err) {
             console.error('Failed to toggle saved event', err);
           }
         },
-        isSaved: savedIds.has(evt.id),
+        isSaved: savedIdSet.has(evt.id),
       }))}
       suggestedEvents={suggestedEvents.map((evt) => ({
         ...evt,
         onToggleSave: async () => {
           try {
-            if (savedIds.has(evt.id)) {
-              await removeSavedEvent(evt.id);
-              setSavedIds((prev) => {
-                const next = new Set(prev);
-                next.delete(evt.id);
-                return next;
-              });
-            } else {
-              await saveEvent(evt.id);
-              setSavedIds((prev) => new Set(prev).add(evt.id));
-            }
-            setSuggestedEvents((prev) =>
-              prev.map((e) =>
-                e.id === evt.id ? { ...e, isSaved: !savedIds.has(evt.id) } : e,
-              ),
-            );
+            await toggleSave(evt.id);
           } catch (err) {
             console.error('Failed to toggle saved event', err);
           }
         },
-        isSaved: savedIds.has(evt.id),
+        isSaved: savedIdSet.has(evt.id),
       }))}
     />
   );

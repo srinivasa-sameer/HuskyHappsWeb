@@ -25,11 +25,11 @@ function CreatorRegistrations() {
   const filtered = useMemo(() => {
     if (!normalizedQuery) return registrations;
     return registrations.filter((row) =>
-      [row.name, row.email, row.event, row.phone, row.year]
+      [row.name, row.email, row.event, row.phone, row.gradYear]
         .filter(Boolean)
-        .some((field) => field.toLowerCase().includes(normalizedQuery)),
+        .some((field) => String(field).toLowerCase().includes(normalizedQuery)),
     );
-  }, [normalizedQuery]);
+  }, [normalizedQuery, registrations]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
 
@@ -62,11 +62,11 @@ function CreatorRegistrations() {
           currentUser = await fetchMe();
           setUser(currentUser);
           localStorage.setItem('user', JSON.stringify(currentUser));
-        } catch (err) {
-          setError('Please sign in as a creator to view registrations.');
-          setLoading(false);
-          return;
-        }
+      } catch {
+        setError('Please sign in as a creator to view registrations.');
+        setLoading(false);
+        return;
+      }
       }
       setLoading(true);
       setError('');
@@ -160,8 +160,7 @@ function CreatorRegistrations() {
               <thead>
                 <tr>
                   <th>Customer Name</th>
-                  <th>Year</th>
-                  <th>Phone Number</th>
+                  <th>Grad Year</th>
                   <th>Email</th>
                   <th>Event Name</th>
                   <th>Status</th>
@@ -172,8 +171,7 @@ function CreatorRegistrations() {
                   pageSlice.map((row) => (
                     <tr key={`${row.email}-${row.event}`}>
                       <td>{row.name || '—'}</td>
-                      <td>{row.year || '—'}</td>
-                      <td>{row.phone || '—'}</td>
+                      <td>{row.gradYear || '—'}</td>
                       <td>{row.email || '—'}</td>
                       <td>{row.event || '—'}</td>
                       <td>
@@ -183,7 +181,7 @@ function CreatorRegistrations() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={6} className="no-results">
+                    <td colSpan={5} className="no-results">
                       No registrations match this search.
                     </td>
                   </tr>

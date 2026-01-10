@@ -57,12 +57,20 @@
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.06);
 }
 
-.success-hero img {
+.success-hero {
   width: 100%;
   border-radius: 14px;
-  object-fit: cover;
+  background: #f1f5f9;
+  overflow: hidden;
   min-height: 220px;
   max-height: 320px;
+}
+
+.success-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .success-content {

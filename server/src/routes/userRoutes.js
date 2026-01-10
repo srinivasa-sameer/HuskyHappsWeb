@@ -6,6 +6,7 @@ const {
   removeSavedEvent,
   listMyRegistrations,
   updateProfile,
+  getUserById,
 } = require('../controllers/userController');
 const { protect } = require('../middleware/authMiddleware');
 
@@ -17,5 +18,6 @@ router.get('/me/saved', protect, listSavedEvents);
 router.post('/me/saved/:eventId', protect, saveEvent);
 router.delete('/me/saved/:eventId', protect, removeSavedEvent);
 router.get('/me/registrations', protect, listMyRegistrations);
+router.get('/:id', getUserById);
 
 module.exports = router;

@@ -24,7 +24,7 @@ async function createRegistration(req, res, next) {
       user: userId,
       phone,
       year,
-      status: 'pending',
+      status: 'confirmed',
     });
 
     res.status(201).json({ registration });
@@ -49,7 +49,7 @@ async function listRegistrations(req, res, next) {
     const skip = (Number(page) - 1) * Number(pageSize);
     const [items, total] = await Promise.all([
       Registration.find(filter)
-        .populate('user', 'name email')
+        .populate('user', 'name email gradDate')
         .populate('event', 'title startDateTime venue')
         .skip(skip)
         .limit(Math.min(Number(pageSize), 100)),
@@ -64,7 +64,8 @@ async function listRegistrations(req, res, next) {
         event: reg.event?.title,
         status: reg.status,
         phone: reg.phone,
-        year: reg.year,
+        gradYear: reg.user?.gradDate || reg.year,
+        createdAt: reg.createdAt,
       })),
       page: Number(page),
       pageSize: Number(pageSize),

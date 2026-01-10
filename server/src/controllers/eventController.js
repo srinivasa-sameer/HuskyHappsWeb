@@ -23,6 +23,7 @@ async function listEvents(req, res, next) {
     }
 
     const events = await Event.find(filter)
+      .populate('createdBy', 'name role subtitle clubDescription')
       .sort({ startDateTime: 1 })
       .skip(Number(offset))
       .limit(Math.min(Number(limit), 100));
@@ -35,7 +36,10 @@ async function listEvents(req, res, next) {
 
 async function getEvent(req, res, next) {
   try {
-    const event = await Event.findById(req.params.id).populate('createdBy', 'name role');
+    const event = await Event.findById(req.params.id).populate(
+      'createdBy',
+      'name role subtitle clubDescription',
+    );
     if (!event) {
       res.status(404);
       throw new Error('Event not found');
@@ -57,9 +61,13 @@ async function createEvent(req, res, next) {
       tags,
       price,
       isFree,
-      coverImage,
       status,
     } = req.body;
+    const coverImage =
+      req.file?.filename ? `/uploads/${req.file.filename}` : req.body.coverImage;
+    const parsedPrice = price !== undefined ? Number(price) : undefined;
+    const parsedIsFree =
+      isFree !== undefined ? isFree === true || isFree === 'true' : undefined;
 
     if (!title || !startDateTime || !venue) {
       res.status(400);
@@ -73,8 +81,8 @@ async function createEvent(req, res, next) {
       endDateTime,
       venue,
       tags,
-      price,
-      isFree,
+      price: parsedPrice,
+      isFree: parsedIsFree,
       coverImage,
       status: status || 'draft',
       createdBy: req.user._id,
@@ -98,7 +106,18 @@ async function updateEvent(req, res, next) {
       throw new Error('Forbidden');
     }
 
-    Object.assign(event, req.body);
+    const next = { ...req.body };
+    if (req.file?.filename) {
+      next.coverImage = `/uploads/${req.file.filename}`;
+    }
+    if (next.price !== undefined) {
+      next.price = Number(next.price);
+    }
+    if (next.isFree !== undefined) {
+      next.isFree = next.isFree === true || next.isFree === 'true';
+    }
+
+    Object.assign(event, next);
     await event.save();
 
     res.json({ event });
@@ -107,4 +126,23 @@ async function updateEvent(req, res, next) {
   }
 }
 
-module.exports = { listEvents, getEvent, createEvent, updateEvent };
+async function deleteEvent(req, res, next) {
+  try {
+    const event = await Event.findById(req.params.id);
+    if (!event) {
+      res.status(404);
+      throw new Error('Event not found');
+    }
+    if (event.createdBy.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+      res.status(403);
+      throw new Error('Forbidden');
+    }
+
+    await event.deleteOne();
+    res.json({ message: 'Event deleted' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { listEvents, getEvent, createEvent, updateEvent, deleteEvent };

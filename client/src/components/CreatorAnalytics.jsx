@@ -43,7 +43,6 @@ function CreatorAnalytics() {
   const [user, setUser] = useState(null);
   const [events, setEvents] = useState([]);
   const [registrations, setRegistrations] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [activeMetric, setActiveMetric] = useState('users'); // users | events | status
 
   useEffect(() => {
@@ -58,8 +57,6 @@ function CreatorAnalytics() {
         setRegistrations(regs.registrations || regs);
       } catch (err) {
         console.error('Failed to load analytics data', err);
-      } finally {
-        setLoading(false);
       }
     }
     load();
@@ -76,16 +73,34 @@ function CreatorAnalytics() {
   }, [events, registrations, user]);
 
   const chartData = useMemo(() => {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
-    const counts = months.map((_m, idx) =>
-      events.filter((evt) => new Date(evt.startDateTime).getMonth() === idx).length,
+    const buildMonthBuckets = () => {
+      const result = [];
+      const now = new Date();
+      for (let i = 5; i >= 0; i -= 1) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        result.push({
+          label: d.toLocaleString(undefined, { month: 'short' }),
+          year: d.getFullYear(),
+          month: d.getMonth(),
+        });
+      }
+      return result;
+    };
+
+    const buckets = buildMonthBuckets();
+    const counts = buckets.map(({ year, month }) =>
+      events.filter((evt) => {
+        const start = new Date(evt.startDateTime);
+        return start.getFullYear() === year && start.getMonth() === month;
+      }).length,
     );
-    const regCounts = months.map((_m, idx) => {
-      const eventIds = events
-        .filter((evt) => new Date(evt.startDateTime).getMonth() === idx)
-        .map((e) => e.id || e._id);
-      return registrations.filter((r) => eventIds.includes(r.event?._id || r.event?.id)).length;
-    });
+    const regCounts = buckets.map(({ year, month }) =>
+      registrations.filter((reg) => {
+        if (!reg.createdAt) return false;
+        const created = new Date(reg.createdAt);
+        return created.getFullYear() === year && created.getMonth() === month;
+      }).length,
+    );
     const toPoints = (arr) => {
       const max = Math.max(...arr, 1);
       return arr.map((val, idx) => {
@@ -95,7 +110,7 @@ function CreatorAnalytics() {
       });
     };
     return {
-      months,
+      months: buckets.map((b) => b.label),
       eventPoints: toPoints(counts),
       regPoints: toPoints(regCounts),
     };

@@ -19,11 +19,9 @@ function CreatorCreateSuccess() {
       setEvent(evt);
     }
     hydrate();
-  }, [state?.event]);
+  }, [state?.event, event]);
 
-  const hero =
-    event?.coverImage ||
-    'https://images.unsplash.com/photo-1459499362902-55a20553e082?auto=format&fit=crop&w=1600&q=80';
+  const hero = event?.coverImage;
   const title = event?.title || 'Your new event';
   const dateText = event?.startDateTime
     ? new Date(event.startDateTime).toLocaleString(undefined, {
@@ -74,7 +72,7 @@ function CreatorCreateSuccess() {
       </div>
 
       <div className="success-hero">
-        <img src={hero} alt={title} />
+        {hero && <img src={hero} alt={title} />}
       </div>
 
       <div className="success-content">

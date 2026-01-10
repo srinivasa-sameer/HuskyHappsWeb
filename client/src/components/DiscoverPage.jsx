@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import './DiscoverPage.css';
 import { FeaturedEventCard, MiniEventCard } from './EventCards.jsx';
 import SearchIcon from './icons/SearchIcon.jsx';
@@ -20,7 +20,7 @@ function SearchBar({ placeholder, value, onChange }) {
   );
 }
 
-function TabBar({ tabs = [], activeTabIndex = 0 }) {
+function TabBar({ tabs = [], activeTabIndex = 0, onSelect }) {
   if (!tabs.length) return null;
 
   return (
@@ -30,6 +30,7 @@ function TabBar({ tabs = [], activeTabIndex = 0 }) {
           key={tab}
           type="button"
           className={`tab ${idx === activeTabIndex ? 'tab-active' : ''}`}
+          onClick={() => onSelect?.(idx)}
         >
           {tab}
         </button>
@@ -38,7 +39,12 @@ function TabBar({ tabs = [], activeTabIndex = 0 }) {
   );
 }
 
-function SectionHeader({ title, actionLabel = 'See all', onAction, showAction = false }) {
+function SectionHeader({
+  title,
+  actionLabel = 'See all',
+  onAction,
+  showAction = false,
+}) {
   return (
     <div className="discover-section-header">
       <h3>{title}</h3>
@@ -51,39 +57,16 @@ function SectionHeader({ title, actionLabel = 'See all', onAction, showAction = 
   );
 }
 
-function UserSummary({ user }) {
-  if (!user) return null;
-
-  return (
-    <div className="user-summary">
-      <div className="user-primary">
-        <div>
-          <p className="eyebrow">{user.greeting || 'Welcome back'}</p>
-          <h2 className="user-name">{user.name}</h2>
-          {user.subtitle && <p className="user-subtitle">{user.subtitle}</p>}
-        </div>
-      </div>
-
-      {Array.isArray(user.badges) && user.badges.length > 0 && (
-        <div className="user-badges">
-          {user.badges.map((badge) => (
-            <div key={badge.label} className="user-badge">
-              <span className="badge-label">{badge.label}</span>
-              <span className="badge-value">{badge.value}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function DiscoverSection({ section, onSeeAll }) {
   if (!section.items?.length) {
     return (
       <div className="discover-section">
         <SectionHeader title={section.title} />
-        <p className="discover-empty">No events in this section yet.</p>
+        <p className="discover-empty">
+          {section.key === 'featured'
+            ? 'No events happening this week.'
+            : 'No events in this section yet.'}
+        </p>
       </div>
     );
   }
@@ -118,15 +101,20 @@ function DiscoverSection({ section, onSeeAll }) {
 }
 
 function DiscoverPage({
-  user,
   searchPlaceholder = 'Search Events, Clubs, Student Organisations...',
-  tabs = ['Search Location', 'Discover', 'Meetups', 'Tech', 'Cultural'],
+  tabs = ['Discover', 'Meetups', 'Tech', 'Cultural'],
   activeTabIndex = 0,
   sections,
   featuredEvents = [],
   upcomingEvents = [],
   suggestedEvents = [],
 }) {
+  const [selectedTabIndex, setSelectedTabIndex] = useState(activeTabIndex);
+
+  useEffect(() => {
+    setSelectedTabIndex(activeTabIndex);
+  }, [activeTabIndex]);
+
   const computedSections =
     sections ||
     [
@@ -137,6 +125,7 @@ function DiscoverPage({
         type: 'featured',
         items: featuredEvents,
         visibleCount: 3,
+        showWhenEmpty: true,
       },
       {
         key: 'upcoming',
@@ -154,13 +143,36 @@ function DiscoverPage({
         items: suggestedEvents,
         visibleCount: 6,
       },
-    ].filter((section) => section.items?.length);
+    ].filter((section) => section.items?.length || section.showWhenEmpty);
 
   const [searchTerm, setSearchTerm] = useState('');
   const normalizedQuery = searchTerm.trim().toLowerCase();
 
   const filteredSections = useMemo(() => {
-    if (!normalizedQuery) return computedSections;
+    const activeTab = tabs[selectedTabIndex]?.toLowerCase();
+    const categoryFilter =
+      activeTab && activeTab !== 'discover' ? activeTab : null;
+
+    const filterByCategory = (items) => {
+      if (!categoryFilter) return items || [];
+      return (items || []).filter((item) => {
+        const tags = Array.isArray(item.tags)
+          ? item.tags
+          : item.tags
+            ? [item.tags]
+            : [];
+        return tags.some((tag) => tag?.toLowerCase() === categoryFilter);
+      });
+    };
+
+    if (!normalizedQuery) {
+      return computedSections
+        .map((section) => ({
+          ...section,
+          items: filterByCategory(section.items),
+        }))
+        .filter((section) => section.items?.length || section.showWhenEmpty);
+    }
 
     const matchesQuery = (item) =>
       [item.title, item.subtitle, item.venue]
@@ -170,14 +182,12 @@ function DiscoverPage({
     return computedSections
       .map((section) => ({
         ...section,
-        items: section.items?.filter(matchesQuery) || [],
+        items: filterByCategory(section.items)?.filter(matchesQuery) || [],
       }))
-      .filter((section) => section.items.length);
-  }, [computedSections, normalizedQuery]);
+      .filter((section) => section.items.length || section.showWhenEmpty);
+  }, [computedSections, normalizedQuery, selectedTabIndex, tabs]);
 
-  const sectionsToRender = normalizedQuery
-    ? filteredSections
-    : computedSections;
+  const sectionsToRender = filteredSections;
 
   const handleSeeAll = (section) => {
     // Placeholder: navigate or expand; currently logs for visibility.
@@ -187,15 +197,18 @@ function DiscoverPage({
 
   return (
     <section className="discover">
-      <SearchBar
-        placeholder={searchPlaceholder}
-        value={searchTerm}
-        onChange={setSearchTerm}
-      />
-
-      <TabBar tabs={tabs} activeTabIndex={activeTabIndex} />
-
-      <UserSummary user={user} />
+      <div className="discover-top-row">
+        <SearchBar
+          placeholder={searchPlaceholder}
+          value={searchTerm}
+          onChange={setSearchTerm}
+        />
+        <TabBar
+          tabs={tabs}
+          activeTabIndex={selectedTabIndex}
+          onSelect={setSelectedTabIndex}
+        />
+      </div>
 
       {sectionsToRender.length ? (
         sectionsToRender.map((section) => (

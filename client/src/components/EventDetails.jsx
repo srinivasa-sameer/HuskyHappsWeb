@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { createRegistration, getEvent, listMyRegistrations } from '../lib/api.js';
 import './EventDetails.css';
+import { useEventStore } from '../state/EventStore.jsx';
 
 function Badge({ children }) {
   return <span className="detail-badge">{children}</span>;
@@ -39,14 +39,46 @@ function EventDetails() {
   const navigate = useNavigate();
   const { id } = useParams();
   const [params] = useSearchParams();
-  const [event, setEvent] = useState(null);
+  const {
+    state,
+    ensureEvent,
+    registrationIdSet,
+    registerEvent,
+    deleteEventAndSync,
+    refreshRegistrations,
+    savedIdSet,
+    toggleSave,
+  } = useEventStore();
   const [rsvpStatus, setRsvpStatus] = useState('idle'); // idle | loading | done
   const [error, setError] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const viewer = params.get('viewer') || 'creator';
   const isCreator = viewer === 'creator';
   const isOwner = params.get('owner') !== 'false';
   const rsvped = params.get('rsvp') === 'true';
+
+  const event = state.eventsById[id] || null;
+  const isVirtual =
+    event?.tags?.some((tag) => tag?.toLowerCase() === 'virtual') || event?.type === 'virtual';
+  const canSeeMeetingLink = isCreator || registrationIdSet.has(id) || rsvped;
+  const priceLabel =
+    event?.isFree || event?.price === 0
+      ? 'Free'
+      : typeof event?.price === 'number'
+        ? `$${event.price.toFixed(2)}`
+        : event?.price || 'Free';
+  const createdBy =
+    event?.createdBy && typeof event.createdBy === 'object' ? event.createdBy : null;
+  const hostName =
+    createdBy?.name ||
+    createdBy?.subtitle ||
+    createdBy?.clubDescription ||
+    (!event?.createdBy ? event?.host?.name : null) ||
+    'Host';
+  const creatorId =
+    createdBy?._id || createdBy?.id || (typeof event?.createdBy === 'string' ? event.createdBy : null);
 
   const dateDisplay = useMemo(() => {
     if (!event?.startDateTime) return '';
@@ -66,27 +98,18 @@ function EventDetails() {
   useEffect(() => {
     async function load() {
       try {
-        const evt = await getEvent(id);
-        setEvent(evt);
+        await ensureEvent(id);
       } catch (err) {
         console.error('Failed to load event', err);
       }
-    }
-    load();
-  }, [id]);
-
-  useEffect(() => {
-    async function checkRegistration() {
       try {
-        const regs = await listMyRegistrations();
-        const has = regs?.some((r) => (r.event?._id || r.event?.id || r.event) === id);
-        if (has) setRsvpStatus('done');
-      } catch (err) {
+        await refreshRegistrations();
+      } catch {
         // ignore unauthenticated errors
       }
     }
-    checkRegistration();
-  }, [id]);
+    load();
+  }, [ensureEvent, id, refreshRegistrations]);
 
   const actions = useMemo(() => {
     if (isCreator) {
@@ -96,11 +119,28 @@ function EventDetails() {
             <button
               type="button"
               className="action-btn dark"
-              onClick={() => navigate('/creator/create')}
+              onClick={() => navigate('/creator/create', { state: { eventId: id } })}
             >
               Edit Event
             </button>
-            <button type="button" className="action-btn outline">
+            <button
+              type="button"
+              className="action-btn outline"
+              disabled={isDeleting}
+              onClick={async () => {
+                const confirmed = window.confirm('Delete this event? This cannot be undone.');
+                if (!confirmed) return;
+                setDeleteError('');
+                setIsDeleting(true);
+                try {
+                  await deleteEventAndSync(id);
+                  navigate('/creator/home');
+                } catch (err) {
+                  setDeleteError(err.response?.data?.message || 'Failed to delete event');
+                  setIsDeleting(false);
+                }
+              }}
+            >
               Delete Event
             </button>
           </div>
@@ -111,23 +151,81 @@ function EventDetails() {
 
     return (
       <div className="action-row single">
+        {!registrationIdSet.has(id) && (
+          <button
+            type="button"
+            className={`icon-btn heart ${savedIdSet.has(id) ? 'heart-saved' : ''}`}
+            aria-label={savedIdSet.has(id) ? 'Unsave event' : 'Save event'}
+            onClick={async () => {
+              try {
+                await toggleSave(id);
+              } catch (err) {
+                console.error('Failed to toggle saved event', err);
+              }
+            }}
+          >
+            {savedIdSet.has(id) ? (
+              <svg
+                className="heart-icon heart-icon-filled"
+                xmlns="http://www.w3.org/2000/svg"
+                width="100%"
+                height="100%"
+                viewBox="0 0 22 22"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M11.3748 18.7567C11.0684 18.8648 10.5636 18.8648 10.2572 18.7567C7.64331 17.8644 1.80267 14.1419 1.80267 7.83252C1.80267 5.0474 4.04699 2.79407 6.81409 2.79407C8.45451 2.79407 9.90566 3.58724 10.816 4.81305C11.7264 3.58724 13.1865 2.79407 14.8179 2.79407C17.585 2.79407 19.8293 5.0474 19.8293 7.83252C19.8293 14.1419 13.9887 17.8644 11.3748 18.7567Z"
+                  fill="#F70D0D"
+                  stroke="#F70D0D"
+                  strokeWidth="1.6224"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            ) : (
+              <svg
+                className="heart-icon heart-icon-outline"
+                xmlns="http://www.w3.org/2000/svg"
+                width="100%"
+                height="100%"
+                viewBox="0 0 22 22"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M11.3748 18.7567C11.0684 18.8648 10.5636 18.8648 10.2572 18.7567C7.64331 17.8644 1.80267 14.1419 1.80267 7.83252C1.80267 5.0474 4.04699 2.79407 6.81409 2.79407C8.45451 2.79407 9.90566 3.58724 10.816 4.81305C11.7264 3.58724 13.1865 2.79407 14.8179 2.79407C17.585 2.79407 19.8293 5.0474 19.8293 7.83252C19.8293 14.1419 13.9887 17.8644 11.3748 18.7567Z"
+                  fill="none"
+                  stroke="#111827"
+                  strokeWidth="1.6224"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+          </button>
+        )}
         <button
           type="button"
-          className={`action-btn primary ${rsvped || rsvpStatus === 'done' ? 'disabled' : ''}`}
-          disabled={rsvped || rsvpStatus === 'done' || rsvpStatus === 'loading'}
+          className={`action-btn primary ${rsvped || registrationIdSet.has(id) ? 'disabled' : ''}`}
+          disabled={rsvped || registrationIdSet.has(id) || rsvpStatus === 'loading'}
           onClick={async () => {
             setError('');
             setRsvpStatus('loading');
             try {
-              await createRegistration(id, {});
+              await registerEvent(id);
               setRsvpStatus('done');
             } catch (err) {
-              setError(err.response?.data?.message || 'Could not register. Please sign in.');
+              if (err.code === 'AUTH_REQUIRED') {
+                setError('Please sign in to register.');
+              } else {
+                setError(err.response?.data?.message || 'Could not register. Please sign in.');
+              }
               setRsvpStatus('idle');
             }
           }}
         >
-          {rsvped || rsvpStatus === 'done'
+          {rsvped || registrationIdSet.has(id) || rsvpStatus === 'done'
             ? 'Registered'
             : rsvpStatus === 'loading'
               ? 'Registering...'
@@ -136,7 +234,21 @@ function EventDetails() {
         {error && <p className="rsvp-error">{error}</p>}
       </div>
     );
-  }, [isCreator, isOwner, navigate, rsvped, rsvpStatus, id, error]);
+  }, [
+    isCreator,
+    isOwner,
+    navigate,
+    rsvped,
+    rsvpStatus,
+    id,
+    error,
+    isDeleting,
+    registrationIdSet,
+    registerEvent,
+    deleteEventAndSync,
+    savedIdSet,
+    toggleSave,
+  ]);
 
   if (!event) {
     return (
@@ -191,19 +303,22 @@ function EventDetails() {
       )}
 
       <div className="detail-hero">
-        <img
-          src={
-            event.coverImage ||
-            'https://images.unsplash.com/photo-1459499362902-55a20553e082?auto=format&fit=crop&w=1600&q=80'
-          }
-          alt={event.title}
-        />
+        {event.coverImage && <img src={event.coverImage} alt={event.title} />}
       </div>
 
       <div className="detail-meta">
         <div className="detail-header">
           <Badge>{event.tags?.[0] || event.type || 'Event'}</Badge>
-          <HostPill name={event.createdBy?.name || event.host?.name || 'Host'} />
+          <button
+            type="button"
+            className="host-link"
+            onClick={() => {
+              if (!creatorId) return;
+              navigate(`/clubs/${creatorId}`, { state: { creator: createdBy } });
+            }}
+          >
+            <HostPill name={hostName} />
+          </button>
         </div>
 
         <div className="detail-title-row">
@@ -224,12 +339,23 @@ function EventDetails() {
           <div className="info-item">
             <span aria-hidden="true">📍</span>
             <div>
-              <p>{event.venue}</p>
+              {isVirtual && !canSeeMeetingLink ? (
+                <p>Register to view meeting link</p>
+              ) : (
+                <p>{event.venue}</p>
+              )}
+            </div>
+          </div>
+          <div className="info-item">
+            <span aria-hidden="true">🎟️</span>
+            <div>
+              <p>{priceLabel}</p>
             </div>
           </div>
         </div>
 
         {actions}
+        {deleteError && <p className="rsvp-error">{deleteError}</p>}
       </div>
     </section>
   );

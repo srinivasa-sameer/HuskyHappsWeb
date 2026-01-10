@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import './StudentProfile.css';
-import {
-  fetchProfile,
-  getStoredUser,
-  listMyRegistrations,
-  listSavedEvents,
-} from '../lib/api.js';
+import { fetchProfile, getStoredUser } from '../lib/api.js';
 import { toMiniCard } from '../lib/formatters.js';
 import { useNavigate } from 'react-router-dom';
+import { useEventStore } from '../state/EventStore.jsx';
+
+function initialsFor(name = '', email = '') {
+  const source = name || email || '';
+  const parts = source.split(' ').filter(Boolean);
+  if (!parts.length) return '?';
+  return parts.slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+}
 
 function LocationIcon() {
   return (
@@ -33,9 +36,19 @@ function LocationIcon() {
   );
 }
 
-function ProfileEventCard({ title, subtitle, venue, ctaLabel, image, ctaTone }) {
+function ProfileEventCard({
+  title,
+  subtitle,
+  venue,
+  ctaLabel,
+  image,
+  ctaTone,
+  onCta,
+  onCardClick,
+  hideVenue = false,
+}) {
   return (
-    <article className="profile-event-card">
+    <article className="profile-event-card" onClick={onCardClick} role="button" tabIndex={0}>
       <div
         className="profile-event-media"
         style={{ backgroundImage: `url(${image})` }}
@@ -44,14 +57,20 @@ function ProfileEventCard({ title, subtitle, venue, ctaLabel, image, ctaTone }) 
       <div className="profile-event-body">
         <h4>{title}</h4>
         <p className="profile-event-sub">{subtitle}</p>
-        <div className="profile-event-meta">
-          <LocationIcon />
-          <span>{venue}</span>
-        </div>
+        {!hideVenue && (
+          <div className="profile-event-meta">
+            <LocationIcon />
+            <span>{venue}</span>
+          </div>
+        )}
       </div>
       <button
         type="button"
         className={`profile-event-cta ${ctaTone === 'primary' ? 'primary' : ''}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onCta?.();
+        }}
       >
         {ctaLabel}
       </button>
@@ -60,10 +79,27 @@ function ProfileEventCard({ title, subtitle, venue, ctaLabel, image, ctaTone }) 
 }
 
 function StudentProfile() {
+  const {
+    state,
+    refreshRegistrations,
+    refreshSavedEvents,
+    registerEvent,
+  } = useEventStore();
   const [user, setUser] = useState(() => getStoredUser());
-  const [registeredEvents, setRegisteredEvents] = useState([]);
-  const [savedEvents, setSavedEvents] = useState([]);
   const navigate = useNavigate();
+
+  const handleRegisterSaved = async (event) => {
+    if (!event?.id) return;
+    try {
+      await registerEvent(event.id);
+    } catch (err) {
+      if (err.code === 'AUTH_REQUIRED') {
+        navigate('/signin/student');
+        return;
+      }
+      console.error('Failed to register saved event', err);
+    }
+  };
 
   useEffect(() => {
     async function loadUser() {
@@ -75,56 +111,58 @@ function StudentProfile() {
         console.error('Failed to load user', err);
       }
     }
-    if (!user) {
-      loadUser();
-    }
-  }, [user]);
+    loadUser();
+  }, []);
 
   useEffect(() => {
     async function loadEvents() {
       try {
-        const regs = await listMyRegistrations();
-        setRegisteredEvents(
-          (regs || []).map((item) => ({
-            ...toMiniCard(item.event),
-            ctaLabel: item.status ? item.status : 'View',
-            id: item.id,
-            status: item.status,
-            image:
-              item.event?.coverImage ||
-              'https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=600&q=60',
-          })),
-        );
-
-        const saved = await listSavedEvents();
-        setSavedEvents(
-          (saved || []).map((evt) => ({
-            ...toMiniCard(evt),
-            ctaLabel: 'Register',
-            ctaTone: 'primary',
-            image:
-              evt.coverImage ||
-              'https://images.unsplash.com/photo-1545239351-1141bd82e8a6?auto=format&fit=crop&w=600&q=60',
-          })),
-        );
+        await refreshRegistrations();
+        await refreshSavedEvents();
       } catch (err) {
-        console.error('Failed to load events', err);
+        console.error('Failed to load profile events', err);
       }
     }
     loadEvents();
-  }, []);
+  }, [refreshRegistrations, refreshSavedEvents]);
+
+  const registeredEvents = useMemo(() => {
+    return (state.registrations || [])
+      .filter((item) => item.event)
+      .map((item) => ({
+        ...toMiniCard(item.event),
+        ctaLabel: item.status === 'pending' ? 'Registered' : item.status || 'View',
+        id: item.event?._id || item.event?.id || item.event,
+        status: item.status,
+        image: item.event?.coverImage,
+      }));
+  }, [state.registrations]);
+
+  const savedEvents = useMemo(() => {
+    return (state.savedEventIds || [])
+      .map((id) => state.eventsById[id])
+      .filter(Boolean)
+      .map((evt) => ({
+        ...toMiniCard(evt),
+        id: evt._id || evt.id,
+        ctaLabel: 'Register',
+        ctaTone: 'primary',
+        image: evt.coverImage,
+        hideVenue: evt.tags?.some((tag) => tag?.toLowerCase() === 'virtual'),
+      }));
+  }, [state.eventsById, state.savedEventIds]);
 
   return (
     <section className="profile-page">
       <aside className="profile-card">
         <div className="profile-avatar">
-          <img
-            src={
-              user?.avatarUrl ||
-              'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=60'
-            }
-            alt={user?.name || 'Student avatar'}
-          />
+          {user?.avatarUrl ? (
+            <img src={user.avatarUrl} alt={user?.name || 'Student avatar'} />
+          ) : (
+            <div className="avatar-fallback">
+              {initialsFor(user?.name, user?.email)}
+            </div>
+          )}
         </div>
         <div className="profile-identity">
           <h3>{user?.name || '@Husky'}</h3>
@@ -156,7 +194,11 @@ function StudentProfile() {
           <div className="profile-event-grid">
             {registeredEvents.length ? (
               registeredEvents.map((event) => (
-                <ProfileEventCard key={event.id} {...event} />
+                <ProfileEventCard
+                  key={event.id}
+                  {...event}
+                  onCardClick={() => navigate(`/events/${event.id}?viewer=student`)}
+                />
               ))
             ) : (
               <p className="no-results">No registrations yet.</p>
@@ -167,14 +209,34 @@ function StudentProfile() {
         <div className="profile-section">
           <div className="section-heading with-icon">
             <span className="heart-icon" aria-hidden="true">
-              ♥
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="22"
+                height="22"
+                viewBox="0 0 22 22"
+                fill="none"
+              >
+                <path
+                  d="M11.3748 18.7567C11.0684 18.8648 10.5636 18.8648 10.2572 18.7567C7.64331 17.8644 1.80267 14.1419 1.80267 7.83252C1.80267 5.0474 4.04699 2.79407 6.81409 2.79407C8.45451 2.79407 9.90566 3.58724 10.816 4.81305C11.7264 3.58724 13.1865 2.79407 14.8179 2.79407C17.585 2.79407 19.8293 5.0474 19.8293 7.83252C19.8293 14.1419 13.9887 17.8644 11.3748 18.7567Z"
+                  fill="#F70D0D"
+                  stroke="#F70D0D"
+                  strokeWidth="1.6224"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </span>
             <h3>Saved Events</h3>
           </div>
           <div className="profile-event-grid">
             {savedEvents.length ? (
               savedEvents.map((event) => (
-                <ProfileEventCard key={event.id} {...event} />
+                <ProfileEventCard
+                  key={event.id}
+                  {...event}
+                  onCardClick={() => navigate(`/events/${event.id}?viewer=student`)}
+                  onCta={() => handleRegisterSaved(event)}
+                />
               ))
             ) : (
               <p className="no-results">No saved events yet.</p>
@@ -182,9 +244,6 @@ function StudentProfile() {
           </div>
         </div>
 
-        <a href="/student/home" className="back-link">
-          ← Go Back to Events Page
-        </a>
       </div>
     </section>
   );

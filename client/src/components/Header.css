@@ -70,6 +70,14 @@
   overflow: visible;
 }
 
+.nav-shell-compact {
+  background: transparent;
+  padding: 0;
+  height: auto;
+  border-radius: 999px;
+  gap: 0;
+}
+
 .nav-btn {
   color: #ffffff;
   background: transparent;
@@ -79,6 +87,7 @@
   font-weight: 700;
   cursor: pointer;
   transition: background 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+  position: relative;
 }
 
 .nav-btn:hover {
@@ -93,20 +102,40 @@
   transform: translateY(-1px);
 }
 
+.nav-btn-active::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: -2px;
+  height: 3px;
+  background: #f70d0d;
+  border-radius: 999px;
+}
+
 .user-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   padding: 0;
-  border-radius: 999px;
+  border-radius: 50%;
   border: 1px solid #0f172a;
   background: #0f172a;
   color: #ffffff;
   font-weight: 800;
   cursor: pointer;
   text-decoration: none;
+  width: 64px;
+  height: 64px;
+  position: relative;
 }
+
+.user-chip-active {
+  border-color: #0f172a;
+  box-shadow: none;
+}
+
 
 .user-chip.dropdown {
   position: relative;
@@ -115,9 +144,13 @@
 .user-trigger {
   background: transparent;
   border: none;
-  padding: 4px 8px;
+  padding: 0;
   cursor: pointer;
   display: inline-flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
 }
 
 .user-menu {

@@ -19,6 +19,8 @@ import CreatorCreateEvent from './components/CreatorCreateEvent.jsx';
 import CreatorCreateSuccess from './components/CreatorCreateSuccess.jsx';
 import EventDetails from './components/EventDetails.jsx';
 import CreatorOnboarding from './components/CreatorOnboarding.jsx';
+import ClubProfile from './components/ClubProfile.jsx';
+import { EventStoreProvider } from './state/EventStore.jsx';
 
 const router = createBrowserRouter([
   {
@@ -38,6 +40,7 @@ const router = createBrowserRouter([
       { path: 'creator/create', element: <CreatorCreateEvent /> },
       { path: 'creator/create/success', element: <CreatorCreateSuccess /> },
       { path: 'creator/onboarding', element: <CreatorOnboarding /> },
+      { path: 'clubs/:id', element: <ClubProfile /> },
       { path: 'events/:id', element: <EventDetails /> },
       { path: 'creator/home', element: <CreatorHome /> },
       { path: 'creator/profile', element: <CreatorHome /> },
@@ -49,6 +52,8 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <EventStoreProvider>
+      <RouterProvider router={router} />
+    </EventStoreProvider>
   </StrictMode>,
 );

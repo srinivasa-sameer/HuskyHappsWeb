@@ -65,12 +65,20 @@
   cursor: pointer;
 }
 
-.detail-hero img {
+.detail-hero {
   width: 100%;
   border-radius: 14px;
-  object-fit: cover;
+  background: #f1f5f9;
+  overflow: hidden;
   min-height: 260px;
   max-height: 360px;
+}
+
+.detail-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .detail-meta {
@@ -106,6 +114,13 @@
   background: #ffffff;
   font-weight: 700;
   color: #111827;
+}
+
+.host-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
 }
 
 .host-icon {
@@ -201,6 +216,7 @@
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .action-row.single {
@@ -208,10 +224,10 @@
 }
 
 .action-btn {
-  flex: 1;
-  min-width: 180px;
-  padding: 12px 20px;
-  border-radius: 26px;
+  flex: 0 0 auto;
+  min-width: 140px;
+  padding: 10px 16px;
+  border-radius: 22px;
   font-weight: 800;
   border: 2px solid transparent;
   cursor: pointer;
@@ -233,8 +249,6 @@
   background: #f70d0d;
   color: #ffffff;
   border-color: #f70d0d;
-  max-width: 320px;
-  justify-self: center;
 }
 
 .action-btn.disabled {

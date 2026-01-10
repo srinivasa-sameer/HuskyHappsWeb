@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import huskyLogo from '../assets/husky-logo.png';
 import './Header.css';
@@ -14,9 +14,9 @@ function Header() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
 
   const stored = getStoredUser();
-  const isStudentView = pathname.startsWith('/student');
   const isCreatorView = pathname.startsWith('/creator');
   const isLoggedIn = !!stored;
   const isCreator = stored?.role === 'creator' || isCreatorView;
@@ -30,17 +30,37 @@ function Header() {
         isCreator,
       }
     : null;
+  const isProfileActive =
+    pathname === '/student/profile' || pathname === '/creator/profile';
 
   const navItems = !isLoggedIn
     ? [
         { label: 'Sign In', to: '/signin/student' },
         { label: 'Get Started', to: '/choose', primary: true },
       ]
-    : [];
+    : isCreator
+      ? []
+      : [{ label: 'Events', to: '/student/home' }];
+  const isNavCompact = navItems.length === 0;
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (!menuOpen) return;
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [menuOpen]);
+
+  const homePath = isCreator ? '/creator/home' : isLoggedIn ? '/student/home' : '/';
 
   return (
     <header className="topbar">
-      <div className="brand">
+      <Link className="brand" to={homePath}>
         <div className="mark" aria-hidden="true">
           <img src={huskyLogo} alt="HuskyHapps logo" className="logo-img" />
         </div>
@@ -48,14 +68,15 @@ function Header() {
           <div className="name">HuskyHapps</div>
           <div className="tagline">Powered By APMC Alpha</div>
         </div>
-      </div>
+      </Link>
 
-      <div className="nav-shell">
+      <div className={`nav-shell ${isNavCompact ? 'nav-shell-compact' : ''}`}>
         <nav className="nav">
           {navItems.map((item) => {
+            const isActive = item.to && pathname.startsWith(item.to);
             const className = `nav-btn ${
               item.primary ? 'nav-btn-primary' : ''
-            }`;
+            } ${isActive ? 'nav-btn-active' : ''}`;
             return item.to ? (
               <Link key={item.label} to={item.to} className={className}>
                 {item.label}
@@ -68,7 +89,10 @@ function Header() {
           })}
         </nav>
         {user && (
-          <div className="user-chip dropdown">
+          <div
+            ref={menuRef}
+            className={`user-chip dropdown ${isProfileActive ? 'user-chip-active' : ''}`}
+          >
             <button
               type="button"
               className="user-trigger"

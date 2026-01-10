@@ -47,6 +47,11 @@ export async function updateProfile(payload) {
   return data.user;
 }
 
+export async function getUserById(id) {
+  const { data } = await api.get(`/users/${id}`);
+  return data.user;
+}
+
 export async function listSavedEvents() {
   const { data } = await api.get('/users/me/saved');
   return data.events;
@@ -85,6 +90,11 @@ export async function createEvent(payload) {
 export async function updateEvent(id, payload) {
   const { data } = await api.patch(`/events/${id}`, payload);
   return data.event;
+}
+
+export async function deleteEvent(id) {
+  const { data } = await api.delete(`/events/${id}`);
+  return data;
 }
 
 export async function createRegistration(eventId, payload) {
