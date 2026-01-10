@@ -1,4 +1,5 @@
 const Event = require('../models/Event');
+const Registration = require('../models/Registration');
 
 async function listEvents(req, res, next) {
   try {
@@ -44,7 +45,30 @@ async function getEvent(req, res, next) {
       res.status(404);
       throw new Error('Event not found');
     }
-    res.json({ event });
+    const registrationCount = await Registration.countDocuments({
+      event: event._id,
+      status: 'confirmed',
+    });
+    const attendeeUsers = await Registration.find({
+      event: event._id,
+      status: 'confirmed',
+    })
+      .populate('user', 'avatarUrl')
+      .sort({ createdAt: -1 })
+      .limit(3);
+    const attendeeAvatars = attendeeUsers
+      .map((reg) => reg.user?.avatarUrl)
+      .filter(Boolean);
+    res.json({
+      event: {
+        ...event.toObject(),
+        registrationCount,
+        attendees: {
+          total: registrationCount,
+          avatars: attendeeAvatars,
+        },
+      },
+    });
   } catch (err) {
     next(err);
   }

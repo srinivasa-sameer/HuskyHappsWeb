@@ -22,13 +22,14 @@ function AttendingPill({ attendees }) {
   if (!attendees) return null;
   const avatars = attendees.avatars || [];
   const top = avatars.slice(0, 4);
+  const remaining = Math.max(0, (attendees.total || 0) - avatars.length);
   return (
     <div className="attending-pill">
       <div className="attendee-stack">
         {top.map((src, idx) => (
           <img key={src} src={src} alt="" style={{ zIndex: 5 - idx }} />
         ))}
-        <span className="attendee-count">+{attendees.total}</span>
+        <span className="attendee-count">+{remaining}</span>
       </div>
       <span className="attending-text">Attending</span>
     </div>
@@ -79,6 +80,7 @@ function EventDetails() {
     'Host';
   const creatorId =
     createdBy?._id || createdBy?.id || (typeof event?.createdBy === 'string' ? event.createdBy : null);
+  const attendeeTotal = event?.attendees?.total ?? event?.registrationCount;
 
   const dateDisplay = useMemo(() => {
     if (!event?.startDateTime) return '';
@@ -326,7 +328,9 @@ function EventDetails() {
             <h3>{event.title}</h3>
             <p className="detail-description">{event.description}</p>
           </div>
-          {event.attendees && <AttendingPill attendees={event.attendees} />}
+          {isCreator && attendeeTotal !== undefined && (
+            <AttendingPill attendees={{ total: attendeeTotal, avatars: event.attendees?.avatars }} />
+          )}
         </div>
 
         <div className="detail-info single-row">

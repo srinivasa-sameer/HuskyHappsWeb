@@ -178,11 +178,12 @@ export function EventStoreProvider({ children }) {
     return registrations;
   }, []);
 
-  const ensureEvent = useCallback(async (eventId) => {
+  const ensureEvent = useCallback(async (eventId, options = {}) => {
     if (!eventId) return null;
+    const { force = false } = options;
     const existing = eventsByIdRef.current[eventId];
     const hasHost = Boolean(existing?.createdBy && existing.createdBy?.name);
-    if (existing && hasHost) return existing;
+    if (existing && hasHost && !force) return existing;
     const event = await getEvent(eventId);
     dispatch({ type: 'update_event', event });
     return event;
@@ -236,6 +237,7 @@ export function EventStoreProvider({ children }) {
         if (savedIdSet.has(eventId)) {
           await removeSavedEvent(eventId);
         }
+        await ensureEvent(eventId, { force: true });
         return registrationEntry;
       } catch (err) {
         dispatch({ type: 'remove_registration', eventId });
