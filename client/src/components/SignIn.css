@@ -35,12 +35,12 @@
   display: grid;
   gap: 12px;
   justify-items: center;
+  width: 100%;
 }
 
 .signin-field {
   display: grid;
-  width: 360px;
-  max-width: 100%;
+  width: min(360px, 100%);
 }
 
 .signin-field input {
@@ -67,8 +67,7 @@
 .signin-btn {
   margin-top: 6px;
   height: 45px;
-  width: 360px;
-  max-width: 100%;
+  width: min(360px, 100%);
   border-radius: 999px;
   border: none;
   background: #f70d0d;
@@ -89,8 +88,7 @@
   justify-content: center;
   gap: 6px;
   padding: 8px 14px;
-  width: 360px;
-  max-width: 100%;
+  width: min(360px, 100%);
   background: #f4f6f8;
   border-radius: 999px;
   font-weight: 600;
@@ -111,4 +109,12 @@
   color: #c53030;
   margin: 0;
   font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .signin-cta {
+    flex-direction: column;
+    white-space: normal;
+    text-align: center;
+  }
 }

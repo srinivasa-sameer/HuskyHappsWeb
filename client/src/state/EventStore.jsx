@@ -183,7 +183,9 @@ export function EventStoreProvider({ children }) {
     const { force = false } = options;
     const existing = eventsByIdRef.current[eventId];
     const hasHost = Boolean(existing?.createdBy && existing.createdBy?.name);
-    if (existing && hasHost && !force) return existing;
+    const hasAttendance =
+      existing?.attendees?.total !== undefined || existing?.registrationCount !== undefined;
+    if (existing && hasHost && hasAttendance && !force) return existing;
     const event = await getEvent(eventId);
     dispatch({ type: 'update_event', event });
     return event;

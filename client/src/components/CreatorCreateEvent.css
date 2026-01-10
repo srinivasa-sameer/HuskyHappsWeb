@@ -335,3 +335,18 @@
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   }
 }
+
+@media (max-width: 720px) {
+  .form-inline {
+    grid-template-columns: 1fr;
+  }
+
+  .banner-dropzone {
+    min-height: 200px;
+  }
+
+  .create-submit {
+    width: 100%;
+    justify-self: stretch;
+  }
+}

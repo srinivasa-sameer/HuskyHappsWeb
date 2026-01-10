@@ -59,7 +59,7 @@ function Header() {
   const homePath = isCreator ? '/creator/home' : isLoggedIn ? '/student/home' : '/';
 
   return (
-    <header className="topbar">
+    <header className={`topbar ${isCreator ? 'topbar-creator' : ''}`}>
       <Link className="brand" to={homePath}>
         <div className="mark" aria-hidden="true">
           <img src={huskyLogo} alt="HuskyHapps logo" className="logo-img" />

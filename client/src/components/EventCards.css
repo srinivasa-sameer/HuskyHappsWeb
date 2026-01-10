@@ -279,3 +279,25 @@
     justify-self: flex-start;
   }
 }
+
+@media (max-width: 720px) {
+  .event-venue {
+    align-items: flex-start;
+  }
+
+  .event-venue-text {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: break-word;
+  }
+
+  .pill-row {
+    align-items: flex-start;
+  }
+
+  .pill-cta {
+    flex: 1 0 100%;
+    text-align: center;
+  }
+}

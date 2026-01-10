@@ -4,7 +4,7 @@
   color: #151b23;
   display: flex;
   justify-content: center;
-  padding: 14px 25px;
+  padding: clamp(12px, 4vw, 25px);
   overflow-x: hidden;
 }
 

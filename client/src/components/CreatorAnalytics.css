@@ -212,3 +212,13 @@
     height: 240px;
   }
 }
+
+@media (max-width: 640px) {
+  .stat-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  .chart-xaxis {
+    font-size: 11px;
+  }
+}

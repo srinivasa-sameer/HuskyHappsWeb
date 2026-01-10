@@ -215,6 +215,10 @@
 }
 
 @media (max-width: 720px) {
+  .featured-grid {
+    grid-template-columns: 1fr;
+  }
+
   .upcoming-row {
     grid-template-columns: 1fr;
   }

@@ -35,12 +35,12 @@
   display: grid;
   gap: 12px;
   justify-items: center;
+  width: 100%;
 }
 
 .community-form .field {
   display: grid;
-  width: 360px;
-  max-width: 100%;
+  width: min(360px, 100%);
   gap: 6px;
 }
 
@@ -102,8 +102,7 @@
   font-size: 13px;
   font-weight: 600;
   color: #6b7280;
-  width: 360px;
-  max-width: 100%;
+  width: min(360px, 100%);
   text-align: left;
   justify-self: center;
 }
@@ -111,8 +110,7 @@
 .community-form .create-btn {
   margin-top: 6px;
   height: 45px;
-  width: 360px;
-  max-width: 100%;
+  width: min(360px, 100%);
   border-radius: 999px;
   border: none;
   background: #f70d0d;
@@ -133,8 +131,7 @@
   justify-content: center;
   gap: 6px;
   padding: 8px 14px;
-  width: 300px;
-  max-width: 100%;
+  width: min(300px, 100%);
   background: #f4f6f8;
   border-radius: 999px;
   font-weight: 600;
@@ -154,4 +151,11 @@
   color: #c53030;
   margin: 0;
   font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .login-cta {
+    flex-direction: column;
+    text-align: center;
+  }
 }

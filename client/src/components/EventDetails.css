@@ -278,3 +278,12 @@
     justify-content: center;
   }
 }
+
+@media (max-width: 640px) {
+  .attending-pill {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}

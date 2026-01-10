@@ -220,6 +220,34 @@
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
+    padding: 10px 18px;
+  }
+
+  .topbar.topbar-creator {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "brand user"
+      "nav nav";
+    align-items: center;
+  }
+
+  .topbar.topbar-creator .brand {
+    grid-area: brand;
+  }
+
+  .topbar.topbar-creator .nav-shell.nav-shell-compact {
+    display: contents;
+  }
+
+  .topbar.topbar-creator .nav {
+    grid-area: nav;
+    justify-content: flex-start;
+  }
+
+  .topbar.topbar-creator .user-chip {
+    grid-area: user;
+    justify-self: end;
   }
 
   .nav {
@@ -232,6 +260,23 @@
     width: 100%;
     flex-wrap: wrap;
     justify-content: center;
+    height: auto;
+    padding: 10px 14px;
+    gap: 12px;
+  }
+
+  .nav-btn {
+    padding: 8px 12px;
+  }
+
+  .user-chip {
+    width: 52px;
+    height: 52px;
+  }
+
+  .nav-shell .user-avatar {
+    width: 38px;
+    height: 38px;
   }
 }
 
@@ -244,5 +289,14 @@
 
   .nav-shell {
     justify-content: center;
+  }
+
+  .mark {
+    width: 48px;
+    height: 48px;
+  }
+
+  .name {
+    font-size: 18px;
   }
 }
